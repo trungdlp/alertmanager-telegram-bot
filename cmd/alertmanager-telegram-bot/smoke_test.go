@@ -63,7 +63,7 @@ logging: {format: text, level: debug}
 
 	logs := &lockedBuffer{}
 	done := make(chan error, 1)
-	go func() { done <- run([]string{"-config", cfg}, io.Discard, logs) }()
+	go func() { done <- run([]string{"-config", cfg}, logs, io.Discard) }()
 
 	base := "http://" + addr
 	deadline := time.Now().Add(10 * time.Second)
@@ -115,6 +115,9 @@ logging: {format: text, level: debug}
 	if !strings.Contains(out, "stopped") {
 		t.Fatalf("no clean shutdown:\n%s", out)
 	}
+	if strings.Contains(out, "webhook endpoint has no authentication") {
+		t.Fatal("configured bearer auth must not warn")
+	}
 }
 
 // TestBadTokenExits verifies a permanently rejected token stops the process.
@@ -141,5 +144,51 @@ storage: {path: "`+filepath.Join(dir, "state.db")+`"}
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("process kept running with a bad token")
+	}
+}
+
+// TestDisabledWebhookAuthDoesNotWarn checks an explicit webhook_auth.disabled is
+// logged at info level, not as a warning.
+func TestDisabledWebhookAuthDoesNotWarn(t *testing.T) {
+	tg := testutil.NewFakeTelegram()
+	defer tg.Close()
+	tg.Fail("getMe", testutil.TGResponse{Code: 401, Description: "Unauthorized"}) // exit right after startup
+	dir := t.TempDir()
+	cfg := filepath.Join(dir, "c.yaml")
+	_ = os.WriteFile(cfg, []byte(`
+server: {listen_address: "127.0.0.1:0", webhook_auth: {disabled: true}}
+telegram: {token: "`+tg.Token+`", api_url: "`+tg.Server.URL+`"}
+alertmanagers: [{name: prod, url: "http://127.0.0.1:1", default_destinations: [ops]}]
+destinations: [{name: ops, chat_id: -100}]
+rbac: {users: {"1": admin}}
+storage: {path: "`+filepath.Join(dir, "state.db")+`"}
+`), 0o600)
+	logs := &lockedBuffer{}
+	_ = run([]string{"-config", cfg}, logs, io.Discard)
+	out := logs.String()
+	if strings.Contains(out, "webhook endpoint has no authentication") || !strings.Contains(out, "webhook authentication disabled by config") {
+		t.Fatalf("unexpected logs:\n%s", out)
+	}
+}
+
+// TestMissingWebhookAuthWarns checks a forgotten webhook_auth still warns.
+func TestMissingWebhookAuthWarns(t *testing.T) {
+	tg := testutil.NewFakeTelegram()
+	defer tg.Close()
+	tg.Fail("getMe", testutil.TGResponse{Code: 401, Description: "Unauthorized"})
+	dir := t.TempDir()
+	cfg := filepath.Join(dir, "c.yaml")
+	_ = os.WriteFile(cfg, []byte(`
+server: {listen_address: "127.0.0.1:0"}
+telegram: {token: "`+tg.Token+`", api_url: "`+tg.Server.URL+`"}
+alertmanagers: [{name: prod, url: "http://127.0.0.1:1", default_destinations: [ops]}]
+destinations: [{name: ops, chat_id: -100}]
+rbac: {users: {"1": admin}}
+storage: {path: "`+filepath.Join(dir, "state.db")+`"}
+`), 0o600)
+	logs := &lockedBuffer{}
+	_ = run([]string{"-config", cfg}, logs, io.Discard)
+	if !strings.Contains(logs.String(), "webhook endpoint has no authentication") {
+		t.Fatalf("missing auth must warn:\n%s", logs.String())
 	}
 }

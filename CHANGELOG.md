@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Logs are written to stdout instead of stderr, so log viewers no longer show every line as an error.
+- An explicit `webhook_auth.disabled: true` is logged at info level instead of the "no authentication" warning.
+
 ## [0.3.0]
 
 ### Added
