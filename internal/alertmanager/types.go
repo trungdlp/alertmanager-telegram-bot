@@ -3,6 +3,8 @@
 package alertmanager
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"sort"
 	"time"
 )
@@ -147,4 +149,54 @@ type Status struct {
 		Revision string `json:"revision"`
 	} `json:"versionInfo"`
 	Uptime time.Time `json:"uptime"`
+}
+
+// Normalize fills fields that Alertmanager always sends but simpler producers
+// (scripts posting "Alertmanager-like" JSON) often omit:
+//   - status defaults to "firing"; an alert without status inherits the message status
+//   - commonLabels missing from an alert's labels are copied into it
+//   - a missing fingerprint is derived from the alert's labels and annotations
+//   - a missing groupKey is derived from commonLabels (or groupLabels)
+//
+// Alertmanager payloads are left unchanged.
+func (m *WebhookMessage) Normalize() {
+	if m.Status == "" {
+		m.Status = StatusFiring
+	}
+	for i := range m.Alerts {
+		a := &m.Alerts[i]
+		if a.Status == "" {
+			a.Status = m.Status
+		}
+		if a.Labels == nil {
+			a.Labels = KV{}
+		}
+		for k, v := range m.CommonLabels {
+			if _, ok := a.Labels[k]; !ok {
+				a.Labels[k] = v
+			}
+		}
+		if a.Fingerprint == "" {
+			a.Fingerprint = hashKV("fp", a.Labels, a.Annotations)[:16]
+		}
+	}
+	if m.GroupKey == "" {
+		src := m.GroupLabels
+		if len(src) == 0 {
+			src = m.CommonLabels
+		}
+		m.GroupKey = "{}:" + hashKV("gk", src, nil)
+	}
+}
+
+func hashKV(prefix string, a, b KV) string {
+	h := sha256.New()
+	h.Write([]byte(prefix))
+	for _, kv := range []KV{a, b} {
+		h.Write([]byte{0})
+		for _, p := range kv.SortedPairs() {
+			h.Write([]byte(p.Name + "\x00" + p.Value + "\x00"))
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }

@@ -47,6 +47,9 @@ type Server struct {
 
 // WebhookAuth protects the Alertmanager webhook endpoint.
 type WebhookAuth struct {
+	// Disabled explicitly turns authentication off (useful as a per-instance
+	// override for in-cluster producers that cannot send credentials).
+	Disabled        bool       `yaml:"disabled"`
 	BearerToken     Secret     `yaml:"bearer_token"`
 	BearerTokenFile string     `yaml:"bearer_token_file"`
 	BasicAuth       *BasicAuth `yaml:"basic_auth"`
@@ -54,6 +57,9 @@ type WebhookAuth struct {
 
 // Configured reports whether any authentication is set.
 func (w WebhookAuth) Configured() bool {
+	if w.Disabled {
+		return false
+	}
 	return w.BearerToken != "" || (w.BasicAuth != nil && w.BasicAuth.Username != "")
 }
 

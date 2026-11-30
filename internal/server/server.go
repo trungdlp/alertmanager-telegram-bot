@@ -168,6 +168,7 @@ func (s *Server) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusBadRequest, "invalid JSON payload")
 		return
 	}
+	msg.Normalize()
 	if err := validate(&msg); err != nil {
 		status = "bad_request"
 		httpError(w, http.StatusBadRequest, err.Error())

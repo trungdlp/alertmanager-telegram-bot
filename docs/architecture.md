@@ -53,8 +53,9 @@ alertmanager-telegram-bot is a single Go binary with an embedded SQLite database
 1. Resolve the instance from the path (`/webhook/<name>`; `/webhook` means the only instance, or `default`). Unknown: `404`.
 2. Check credentials (instance `webhook_auth` or `server.webhook_auth`). Wrong: `401` with `WWW-Authenticate`.
 3. Read at most `server.max_body_bytes`. Too large: `413`. Bad JSON: `400`.
-4. Validate: notification status `firing`/`resolved`, at least one alert, `groupKey` present, each alert has a valid status and a fingerprint. Otherwise `400`.
-5. Enqueue without blocking. Queue shard full or shutting down: `503` with `Retry-After: 10` (Alertmanager retries `5xx`). Otherwise `202 Accepted`.
+4. Normalize payloads from simpler producers (scripts posting Alertmanager-like JSON): a missing notification status becomes `firing`, alerts inherit a missing status and any `commonLabels` they lack, a missing fingerprint is derived from the alert's labels and annotations, and a missing `groupKey` from `groupLabels` (or `commonLabels`). Alertmanager payloads are unchanged.
+5. Validate: notification status `firing`/`resolved`, at least one alert, valid alert statuses. Otherwise `400`.
+6. Enqueue without blocking. Queue shard full or shutting down: `503` with `Retry-After: 10` (Alertmanager retries `5xx`). Otherwise `202 Accepted`.
 
 ### 2. Delivery (`internal/notify`)
 

@@ -137,13 +137,31 @@ func TestTelegramWebhookSecret(t *testing.T) {
 	}
 }
 
+func TestMinimalPayloadAndDisabledAuth(t *testing.T) {
+	q := &fakeQueue{}
+	_, h := newServer(q, true, func(c *config.Config) {
+		c.Alertmanagers = append(c.Alertmanagers, config.Alertmanager{Name: "scripts", WebhookAuth: &config.WebhookAuth{Disabled: true}})
+	})
+	// Shape posted by in-cluster scripts: no groupKey, fingerprints or per-alert status.
+	body := `{"status":"firing","commonLabels":{"alertname":"X","instance":"svc"},"alerts":[{"labels":{"severity":"warning"},"annotations":{"summary":"a"}},{"labels":{"severity":"warning"},"annotations":{"summary":"b"}}]}`
+	if rr := do(h, "POST", "/webhook/scripts", body, nil); rr.Code != 202 {
+		t.Fatalf("got %d: %s", rr.Code, rr.Body)
+	}
+	if rr := do(h, "POST", "/webhook/a", body, nil); rr.Code != 401 {
+		t.Fatalf("other instances keep auth: %d", rr.Code)
+	}
+	m := q.jobs[0].Msg
+	if m.GroupKey == "" || m.Alerts[0].Status != "firing" || m.Alerts[0].Labels["alertname"] != "X" ||
+		m.Alerts[0].Fingerprint == "" || m.Alerts[0].Fingerprint == m.Alerts[1].Fingerprint {
+		t.Fatalf("not normalized: %+v", m)
+	}
+}
+
 func TestPayloadValidation(t *testing.T) {
 	_, h := newServer(&fakeQueue{}, true, nil)
 	auth := map[string]string{"Authorization": "Bearer tok"}
 	for _, body := range []string{
 		`{"status":"weird","groupKey":"g","alerts":[{"status":"firing","fingerprint":"f"}]}`,
-		`{"status":"firing","alerts":[{"status":"firing","fingerprint":"f"}]}`,
-		`{"status":"firing","groupKey":"g","alerts":[{"status":"firing"}]}`,
 		`{"status":"firing","groupKey":"g","alerts":[]}`,
 	} {
 		if rr := do(h, "POST", "/webhook/a", body, auth); rr.Code != 400 {

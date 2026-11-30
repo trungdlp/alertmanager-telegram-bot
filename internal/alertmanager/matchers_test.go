@@ -91,3 +91,25 @@ func TestFromLabelsSorted(t *testing.T) {
 		t.Fatalf("%v", ms)
 	}
 }
+
+func TestNormalizeKeepsAlertmanagerPayloads(t *testing.T) {
+	m := WebhookMessage{Status: "resolved", GroupKey: "g", CommonLabels: KV{"a": "1"},
+		Alerts: []Alert{{Status: "resolved", Labels: KV{"a": "1"}, Fingerprint: "fp"}}}
+	m.Normalize()
+	if m.GroupKey != "g" || m.Alerts[0].Fingerprint != "fp" || m.Alerts[0].Status != "resolved" {
+		t.Fatalf("%+v", m)
+	}
+	var e WebhookMessage
+	e.Normalize()
+	if e.Status != "firing" || e.GroupKey == "" {
+		t.Fatalf("%+v", e)
+	}
+	// Deterministic group key so dedup and resolved matching still work.
+	a := WebhookMessage{CommonLabels: KV{"alertname": "X"}}
+	b := WebhookMessage{CommonLabels: KV{"alertname": "X"}}
+	a.Normalize()
+	b.Normalize()
+	if a.GroupKey != b.GroupKey {
+		t.Fatal("group key must be deterministic")
+	}
+}

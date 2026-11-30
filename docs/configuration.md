@@ -110,6 +110,7 @@ Defaults below come from `internal/config/defaults.go`.
 | `write_timeout` | duration | `10s` | `http.Server.WriteTimeout`. |
 | `idle_timeout` | duration | `60s` | `http.Server.IdleTimeout`. |
 | `max_body_bytes` | size | `1MiB` | Body limit for `POST /webhook[/<instance>]` and `POST /telegram/webhook`. Larger bodies get `413`. |
+| `webhook_auth.disabled` | bool | `false` | Explicitly turns authentication off. Mostly useful as a per-instance override for in-cluster producers that cannot send credentials; restrict access with a NetworkPolicy instead. |
 | `webhook_auth.bearer_token` | secret | none | Required `Authorization: Bearer <token>` on the Alertmanager webhook. Env: `AMTG_WEBHOOK_TOKEN`. |
 | `webhook_auth.bearer_token_file` | string | none | File variant. |
 | `webhook_auth.basic_auth.username` | string | none | HTTP basic auth user. |
@@ -212,7 +213,7 @@ A list; at least one entry is required (or `AMTG_ALERTMANAGER_URL`).
 | `tls.cert_file` / `tls.key_file` | string | none | Client certificate (mTLS). Must be set together. |
 | `tls.server_name` | string | none | SNI / verification name override. |
 | `tls.insecure_skip_verify` | bool | `false` | Disables verification (warned at startup). Rejected for `http://` URLs. |
-| `webhook_auth` | object | none | Replaces (does not merge with) `server.webhook_auth` for this instance's webhook. Same shape. |
+| `webhook_auth` | object | none | Replaces (does not merge with) `server.webhook_auth` for this instance's webhook. Same shape; `{disabled: true}` turns auth off for this instance only. |
 | `default_destinations` | list | `[]` | Destinations used when no route matches. |
 | `routes` | list | `[]` | See below and [Routing semantics](#routing-semantics). |
 | `silence_policy` | object | none | Per-instance override, merged field by field over the global policy. |
