@@ -131,6 +131,9 @@ callbacks:
   ttl: 7d                                              # buttons stop working after this
   user_rate_per_minute: 30                             # per-user rate limit for buttons and commands
 
+commands:
+  hidden_receivers: ["null"]                           # /alerts hides alerts routed only to these; /alerts --all shows them
+
 reconcile:
   interval: 1m                                         # how often bot-created silences are checked
 

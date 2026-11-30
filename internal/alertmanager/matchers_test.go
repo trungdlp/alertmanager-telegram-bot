@@ -113,3 +113,25 @@ func TestNormalizeKeepsAlertmanagerPayloads(t *testing.T) {
 		t.Fatal("group key must be deterministic")
 	}
 }
+
+func TestOnlyReceivers(t *testing.T) {
+	noop := map[string]bool{"null": true}
+	cases := []struct {
+		recv []string
+		want bool
+	}{
+		{[]string{"null"}, true},
+		{[]string{"null", "telegram"}, false},
+		{[]string{"telegram"}, false},
+		{nil, false}, // unknown routing is never hidden
+	}
+	for _, c := range cases {
+		a := GettableAlert{}
+		for _, r := range c.recv {
+			a.Receivers = append(a.Receivers, Receiver{Name: r})
+		}
+		if got := a.OnlyReceivers(noop); got != c.want {
+			t.Errorf("%v: got %v", c.recv, got)
+		}
+	}
+}

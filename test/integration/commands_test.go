@@ -232,3 +232,45 @@ func TestResolvedNewModeRetiresFiringMessage(t *testing.T) {
 		t.Fatal("stale button created a silence")
 	}
 }
+
+func TestAlertsHidesNoopReceivers(t *testing.T) {
+	e := newEnv(t, nil)
+	now := time.Now()
+	recv := func(names ...string) []alertmanager.Receiver {
+		var out []alertmanager.Receiver
+		for _, n := range names {
+			out = append(out, alertmanager.Receiver{Name: n})
+		}
+		return out
+	}
+	e.am.Alerts = []alertmanager.GettableAlert{
+		{Labels: alertmanager.KV{"alertname": "Watchdog"}, StartsAt: now, Fingerprint: "1", Receivers: recv("null")},
+		{Labels: alertmanager.KV{"alertname": "HighCPU"}, StartsAt: now, Fingerprint: "2", Receivers: recv("telegram")},
+		{Labels: alertmanager.KV{"alertname": "Mixed"}, StartsAt: now, Fingerprint: "3", Receivers: recv("null", "urgent")},
+	}
+	e.say(userViewer, chatOps, "/alerts", 0)
+	s := lastSent(e)
+	if strings.Contains(s, "Watchdog") || !strings.Contains(s, "HighCPU") || !strings.Contains(s, "Mixed") ||
+		!strings.Contains(s, "on prod: 2") || !strings.Contains(s, "1 routed only to no-op receivers hidden") {
+		t.Fatalf("/alerts: %s", s)
+	}
+	// Pagination keeps the filter.
+	msgs := e.tg.Calls("sendMessage")
+	e.press(userViewer, chatOps, 990, button(t, msgs[len(msgs)-1], "🔄"))
+	if strings.Contains(lastEdit(e).Params["text"], "Watchdog") {
+		t.Fatal("refresh must keep hiding")
+	}
+	for _, cmd := range []string{"/alerts --all", "/alerts --all --instance prod", "/alerts --instance prod --all"} {
+		e.say(userViewer, chatOps, cmd, 0)
+		if s := lastSent(e); !strings.Contains(s, "Watchdog") || !strings.Contains(s, "on prod: 3") || strings.Contains(s, "hidden") {
+			t.Fatalf("%s: %s", cmd, s)
+		}
+	}
+	// Disabled hiding shows everything.
+	e2 := newEnv(t, func(c *config.Config) { c.Commands.HiddenReceivers = []string{} })
+	e2.am.Alerts = e.am.Alerts
+	e2.say(userViewer, chatOps, "/alerts", 0)
+	if !strings.Contains(lastSent(e2), "Watchdog") {
+		t.Fatal("hidden_receivers: [] must show all alerts")
+	}
+}

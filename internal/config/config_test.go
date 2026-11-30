@@ -309,3 +309,15 @@ silence_policy: {confirm_above: 0}
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestHiddenReceiversDefault(t *testing.T) {
+	base := "telegram: {token: \"1:a\"}\nalertmanagers: [{name: a, url: \"http://a\", default_destinations: [d]}]\ndestinations: [{name: d, chat_id: 1}]\nrbac: {users: {\"1\": admin}}\n"
+	cfg, err := load(writeFile(t, "c.yaml", base), env(nil))
+	if err != nil || len(cfg.Commands.HiddenReceivers) != 1 || cfg.Commands.HiddenReceivers[0] != "null" {
+		t.Fatalf("default: %v %v", cfg.Commands, err)
+	}
+	cfg, err = load(writeFile(t, "c.yaml", base+"commands: {hidden_receivers: []}\n"), env(nil))
+	if err != nil || cfg.Commands.HiddenReceivers == nil || len(cfg.Commands.HiddenReceivers) != 0 {
+		t.Fatalf("explicit empty list must disable hiding: %v %v", cfg.Commands, err)
+	}
+}

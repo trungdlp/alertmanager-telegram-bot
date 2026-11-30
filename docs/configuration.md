@@ -275,6 +275,12 @@ The dedup key is a hash of instance, destination, receiver, group key, notificat
 
 Other token lifetimes are fixed: confirmation buttons 15m, `/silences` and `/alerts` paging 24h, custom duration prompt 5m.
 
+### commands
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `hidden_receivers` | list | `[null]` | No-op receivers. `/alerts` hides alerts routed **only** to these receivers (for example `Watchdog` routed to `null`) and reports how many it hid; `/alerts --all` shows everything. Alerts without receiver information are always shown. `[]` disables hiding. |
+
 ### reconcile
 
 | Key | Type | Default | Description |

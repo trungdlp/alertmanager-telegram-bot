@@ -36,7 +36,7 @@ const helpText = `<b>Alertmanager Telegram bot</b>
 ℹ️ Details: toggle full labels and annotations
 
 <b>Commands</b>
-/alerts [--instance name] [matchers]: active alerts
+/alerts [--instance name] [--all] [matchers]: active alerts (--all includes alerts routed only to no-op receivers such as Watchdog)
 /silences [--instance name]: active silences
 /silence &lt;duration&gt; &lt;matchers&gt; [-- reason]: create a silence
    e.g. <code>/silence 2h alertname="HighCPU" instance="db1" -- maintenance</code>
@@ -158,16 +158,27 @@ type listState struct {
 	List     string `json:"l"`
 	Instance string `json:"i"`
 	Filter   string `json:"f,omitempty"`
+	All      bool   `json:"a,omitempty"`
 }
 
 func (h *Handler) cmdList(ctx context.Context, msg *models.Message, a silence.Actor, list, args string) error {
 	instFlag, rest := parseFlags(args)
-	if list == "alerts" && rest != "" {
-		if _, err := alertmanager.ParseMatchers(rest); err != nil {
-			return err
+	all := false
+	if list == "alerts" {
+		if r, ok := strings.CutPrefix(rest, "--all"); ok && (r == "" || r[0] == ' ') {
+			all, rest = true, strings.TrimSpace(r)
+			// Allow "--all --instance x" as well as "--instance x --all".
+			if inst, r2 := parseFlags(rest); inst != "" {
+				instFlag, rest = inst, r2
+			}
+		}
+		if rest != "" {
+			if _, err := alertmanager.ParseMatchers(rest); err != nil {
+				return err
+			}
 		}
 	}
-	st := listState{List: list, Instance: instFlag, Filter: rest}
+	st := listState{List: list, Instance: instFlag, Filter: rest, All: all}
 	if st.Instance == "" && len(h.cfg.Alertmanagers) == 1 {
 		st.Instance = h.cfg.Alertmanagers[0].Name
 	}
@@ -292,9 +303,28 @@ func (h *Handler) renderPage(ctx context.Context, st listState, token string, pa
 		if err != nil {
 			return "", nil, err
 		}
+		hidden := 0
+		if !st.All && len(h.cfg.Commands.HiddenReceivers) > 0 {
+			noop := map[string]bool{}
+			for _, r := range h.cfg.Commands.HiddenReceivers {
+				noop[r] = true
+			}
+			shown := alerts[:0]
+			for _, al := range alerts {
+				if al.OnlyReceivers(noop) {
+					hidden++
+					continue
+				}
+				shown = append(shown, al)
+			}
+			alerts = shown
+		}
 		sort.Slice(alerts, func(i, j int) bool { return alerts[i].StartsAt.After(alerts[j].StartsAt) })
 		page, pages := clampPage(page, len(alerts))
 		fmt.Fprintf(&b, "<b>Active alerts</b> on %s: %d (page %d/%d)\n", render.Escape(st.Instance), len(alerts), page+1, pages)
+		if hidden > 0 {
+			fmt.Fprintf(&b, "<i>%d routed only to no-op receivers hidden; /alerts --all shows them.</i>\n", hidden)
+		}
 		if st.Filter != "" {
 			fmt.Fprintf(&b, "Filter: <code>%s</code>\n", render.Escape(st.Filter))
 		}
