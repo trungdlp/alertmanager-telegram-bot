@@ -6,7 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Initial release, to be published as 0.1.0.
+### Added
+
+- Acknowledgements are stored per alert firing episode (fingerprint and `startsAt`): repeat notifications keep showing who acknowledged, and `/alerts` lists it. New episodes start unacknowledged.
+
+## [0.1.0]
+
+Initial release.
 
 ### Added
 

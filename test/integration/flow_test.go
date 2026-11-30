@@ -416,3 +416,45 @@ func TestSyncDeliveryLetsAlertmanagerRetry(t *testing.T) {
 		t.Fatalf("sendMessage calls = %d, want 2 (one failed, one delivered)", n)
 	}
 }
+
+func TestAckCarriesOverRepeatsAndShowsInAlerts(t *testing.T) {
+	e := newEnv(t, func(c *config.Config) { c.Notifications.DedupWindow = config.Duration(time.Millisecond) })
+	sent := e.deliver("firing.json", 1)[0]
+	e.press(userOp, chatOps, 101, button(t, sent, "Ack"))
+
+	time.Sleep(5 * time.Millisecond) // let the dedup window pass
+	repeat := e.deliver("firing.json", 1)[0]
+	if !strings.Contains(repeat.Params["text"], "Acknowledged by @user2") {
+		t.Fatalf("repeat lost the ack: %s", repeat.Params["text"])
+	}
+	// Pressing Ack on the repeat reports the existing ack.
+	ans := e.press(userAdmin, chatOps, 102, button(t, repeat, "Ack"))
+	if !strings.Contains(ans.Params["text"], "Already acknowledged by @user2") {
+		t.Fatalf("second ack: %v", ans.Params)
+	}
+
+	// A new firing episode (different startsAt) is not acknowledged.
+	var wm alertmanager.WebhookMessage
+	_ = json.Unmarshal(fixture(t, "firing.json"), &wm)
+	wm.Alerts[0].StartsAt = wm.Alerts[0].StartsAt.Add(time.Hour)
+	body, _ := json.Marshal(wm)
+	before := len(e.tg.Calls("sendMessage"))
+	time.Sleep(5 * time.Millisecond)
+	if code := e.post("/webhook/prod", body, hookToken); code != 202 {
+		t.Fatal(code)
+	}
+	fresh := e.tg.WaitFor("sendMessage", before+1, 3*time.Second)
+	if strings.Contains(fresh[len(fresh)-1].Params["text"], "Acknowledged") {
+		t.Fatal("ack must not carry over to a new firing episode")
+	}
+
+	// /alerts shows the ack for the acknowledged episode only.
+	e.am.Alerts = []alertmanager.GettableAlert{
+		{Labels: wm.Alerts[0].Labels, StartsAt: wm.Alerts[0].StartsAt.Add(-time.Hour), Fingerprint: wm.Alerts[0].Fingerprint},
+		{Labels: alertmanager.KV{"alertname": "Other"}, StartsAt: wm.Alerts[0].StartsAt, Fingerprint: "ffff"},
+	}
+	e.say(userViewer, chatOps, "/alerts", 0)
+	if s := lastSent(e); strings.Count(s, "acked by @user2") != 1 {
+		t.Fatalf("/alerts: %s", s)
+	}
+}

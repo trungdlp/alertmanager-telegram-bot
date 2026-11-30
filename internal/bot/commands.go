@@ -299,6 +299,14 @@ func (h *Handler) renderPage(ctx context.Context, st listState, token string, pa
 			fmt.Fprintf(&b, "Filter: <code>%s</code>\n", render.Escape(st.Filter))
 		}
 		end := min((page+1)*pageSize, len(alerts))
+		var keys []store.AckKey
+		for i := page * pageSize; i < end; i++ {
+			keys = append(keys, store.NewAckKey(alerts[i].Fingerprint, alerts[i].StartsAt))
+		}
+		acks, err := h.store.Acks(ctx, st.Instance, keys)
+		if err != nil {
+			h.log.Warn("load acknowledgements", "err", err)
+		}
 		for i := page * pageSize; i < end; i++ {
 			al := alerts[i]
 			state := ""
@@ -307,6 +315,9 @@ func (h *Handler) renderPage(ctx context.Context, st listState, token string, pa
 				state = " 🔕 silenced"
 			case len(al.Status.InhibitedBy) > 0:
 				state = " 🔇 inhibited"
+			}
+			if ack, ok := acks[store.NewAckKey(al.Fingerprint, al.StartsAt)]; ok {
+				state += " 👀 acked by " + render.Escape(ack.By)
 			}
 			fmt.Fprintf(&b, "\n%s <b>%s</b>%s\n", render.SeverityEmoji(al.Labels["severity"]), render.Escape(al.Labels["alertname"]), state)
 			if s := al.Annotations["summary"]; s != "" {

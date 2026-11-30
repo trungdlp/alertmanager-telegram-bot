@@ -138,6 +138,16 @@ var migrations = []string{
 		expires_at INTEGER NOT NULL,
 		PRIMARY KEY (chat_id, user_id)
 	);`,
+	// 2: acknowledgements per alert firing episode, kept across repeat notifications.
+	`CREATE TABLE acks (
+		instance TEXT NOT NULL,
+		fingerprint TEXT NOT NULL,
+		starts_at INTEGER NOT NULL,
+		ack_by TEXT NOT NULL,
+		ack_at INTEGER NOT NULL,
+		PRIMARY KEY (instance, fingerprint, starts_at)
+	);
+	CREATE INDEX acks_ack_at ON acks(ack_at);`,
 }
 
 func (s *Store) migrate(ctx context.Context) error {
@@ -204,6 +214,7 @@ func (s *Store) Cleanup(ctx context.Context, retention time.Duration) (int64, er
 		{`DELETE FROM processed_callbacks WHERE created_at < ?`, []any{ms(now.Add(-48 * time.Hour))}},
 		{`DELETE FROM silences WHERE state = 'expired' AND updated_at < ?`, []any{ms(now.Add(-retention))}},
 		{`DELETE FROM messages WHERE created_at < ?`, []any{ms(now.Add(-retention))}},
+		{`DELETE FROM acks WHERE ack_at < ?`, []any{ms(now.Add(-retention))}},
 	}
 	for _, st := range stmts {
 		res, err := s.db.ExecContext(ctx, st.q, st.args...)
