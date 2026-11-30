@@ -253,6 +253,8 @@ Every destination chat is automatically allowed to use commands and buttons.
 | `dedup_window` | duration | `5m` | An identical notification for the same destination within this window is suppressed. |
 | `queue_size` | int | `1000` | Total queue capacity, split evenly over workers (`queue_size / workers` per shard). |
 | `workers` | int | `4` | Delivery workers (1 to 64). Each owns one queue shard. |
+| `sync_delivery` | bool | `false` | Make the webhook wait until delivery finishes. Success returns `200`, a failed delivery `502` (so Alertmanager retries; destinations that already succeeded are not resent thanks to dedup), and a delivery still running after `sync_timeout` returns `504` while it continues in the background. |
+| `sync_timeout` | duration | `30s` | How long a synchronous webhook waits. `server.write_timeout` defaults to `sync_timeout + 5s` when `sync_delivery` is on and must be longer than it. |
 
 The dedup key is a hash of instance, destination, receiver, group key, notification status and, per alert, fingerprint, status, `startsAt` (and `endsAt` for resolved alerts).
 
@@ -397,6 +399,7 @@ Besides the per-key rules above, validation rejects (all errors are reported at 
 - invalid instance names or URLs, duplicate instance names, unknown destinations in `default_destinations` or routes, unparsable route matchers, a route without destinations;
 - basic auth without username or password; both basic and bearer auth for the same Alertmanager client;
 - `notifications.workers` outside 1 to 64, `queue_size` under 1, `callbacks.ttl` under 1m;
+- `server.write_timeout` not longer than `notifications.sync_timeout` when `sync_delivery` is on;
 - invalid `logging.level` / `logging.format`, `metrics.path` not starting with `/`.
 
 At startup the bot additionally checks that every destination's template set defines `<set>.header` and `<set>.alert`, and that Alertmanager TLS files can be loaded.

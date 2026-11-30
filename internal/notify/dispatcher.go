@@ -35,6 +35,8 @@ var ErrStopped = errors.New("dispatcher stopped")
 type Job struct {
 	Instance string
 	Msg      *alertmanager.WebhookMessage
+	// Done, when set, receives the delivery result (nil on success). It must be buffered.
+	Done chan<- error
 }
 
 // Dispatcher queues notifications and delivers them with a fixed worker pool.
@@ -95,7 +97,10 @@ func (d *Dispatcher) Start(ctx context.Context) {
 			defer d.wg.Done()
 			for j := range q {
 				d.metrics.QueueDepth.Set(float64(d.depth.Add(-1)))
-				d.Process(ctx, j)
+				err := d.Process(ctx, j)
+				if j.Done != nil {
+					j.Done <- err
+				}
 			}
 		}(q)
 	}
@@ -190,18 +195,23 @@ func DedupKey(instance, destination string, wm *alertmanager.WebhookMessage) str
 }
 
 // Process delivers a job to all routed destinations.
-func (d *Dispatcher) Process(ctx context.Context, j Job) {
+// It returns the joined delivery errors; destinations that succeeded are not
+// resent on a retry because their dedup claim is kept.
+func (d *Dispatcher) Process(ctx context.Context, j Job) error {
 	dests := Route(d.Cfg, j.Instance, j.Msg)
 	if len(dests) == 0 {
 		d.Log.Warn("notification matched no destination", "instance", j.Instance, "receiver", j.Msg.Receiver)
-		return
+		return nil
 	}
+	var errs []error
 	for _, dest := range dests {
 		if err := d.deliver(ctx, j.Instance, dest, j.Msg); err != nil {
 			d.metrics.NotificationsFailed.WithLabelValues(j.Instance).Inc()
 			d.Log.Error("delivery failed", "instance", j.Instance, "destination", dest.Name, "group_key", j.Msg.GroupKey, "err", err)
+			errs = append(errs, fmt.Errorf("%s: %w", dest.Name, err))
 		}
 	}
+	return errors.Join(errs...)
 }
 
 func (d *Dispatcher) deliver(ctx context.Context, instance string, dest *config.Destination, wm *alertmanager.WebhookMessage) error {

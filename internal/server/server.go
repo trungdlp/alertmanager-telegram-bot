@@ -174,14 +174,41 @@ func (s *Server) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if err := s.Queue.Enqueue(notify.Job{Instance: inst, Msg: &msg}); err != nil {
+	job := notify.Job{Instance: inst, Msg: &msg}
+	var done chan error
+	if s.Cfg.Notifications.SyncDelivery {
+		done = make(chan error, 1)
+		job.Done = done
+	}
+	if err := s.Queue.Enqueue(job); err != nil {
 		status = "rejected"
 		s.Log.Warn("webhook rejected", "instance", inst, "err", err)
 		w.Header().Set("Retry-After", "10")
 		httpError(w, http.StatusServiceUnavailable, err.Error())
 		return
 	}
-	w.WriteHeader(http.StatusAccepted)
+	if done == nil {
+		w.WriteHeader(http.StatusAccepted)
+		return
+	}
+	timer := time.NewTimer(s.Cfg.Notifications.SyncTimeout.D())
+	defer timer.Stop()
+	select {
+	case err := <-done:
+		if err != nil {
+			status = "delivery_failed"
+			httpError(w, http.StatusBadGateway, "delivery failed")
+			return
+		}
+		status = "delivered"
+		w.WriteHeader(http.StatusOK)
+	case <-timer.C:
+		// Delivery continues in the background; a retry is deduplicated.
+		status = "delivery_timeout"
+		httpError(w, http.StatusGatewayTimeout, "delivery still in progress")
+	case <-r.Context().Done():
+		status = "client_gone"
+	}
 }
 
 func validate(m *alertmanager.WebhookMessage) error {

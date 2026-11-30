@@ -118,8 +118,14 @@ func applyDefaults(c *Config) {
 	if s.ReadTimeout == 0 {
 		s.ReadTimeout = Duration(10 * time.Second)
 	}
+	if c.Notifications.SyncTimeout == 0 {
+		c.Notifications.SyncTimeout = Duration(30 * time.Second)
+	}
 	if s.WriteTimeout == 0 {
 		s.WriteTimeout = Duration(10 * time.Second)
+		if c.Notifications.SyncDelivery {
+			s.WriteTimeout = c.Notifications.SyncTimeout + Duration(5*time.Second)
+		}
 	}
 	if s.IdleTimeout == 0 {
 		s.IdleTimeout = Duration(60 * time.Second)
@@ -423,6 +429,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Notifications.Workers < 1 || c.Notifications.Workers > 64 {
 		add("notifications.workers must be between 1 and 64")
+	}
+	if c.Notifications.SyncDelivery && c.Server.WriteTimeout <= c.Notifications.SyncTimeout {
+		add("server.write_timeout must be longer than notifications.sync_timeout when sync_delivery is enabled")
 	}
 	if c.Notifications.QueueSize < 1 {
 		add("notifications.queue_size must be >= 1")

@@ -119,6 +119,8 @@ notifications:
   dedup_window: 5m                                     # suppress identical notifications within this window
   queue_size: 1000
   workers: 4
+  sync_delivery: false                                 # true: wait for delivery, 502 on failure so Alertmanager retries
+  sync_timeout: 30s                                    # server.write_timeout defaults to this + 5s when sync_delivery is on
 
 storage:
   path: /data/state.db                                 # example (default data/state.db); keep on a persistent volume

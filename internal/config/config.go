@@ -242,6 +242,10 @@ type Notifications struct {
 	DedupWindow Duration `yaml:"dedup_window"`
 	QueueSize   int      `yaml:"queue_size"`
 	Workers     int      `yaml:"workers"`
+	// SyncDelivery makes the webhook wait for delivery and return 5xx on failure,
+	// so Alertmanager retries instead of the notification being dropped.
+	SyncDelivery bool     `yaml:"sync_delivery"`
+	SyncTimeout  Duration `yaml:"sync_timeout"`
 }
 
 // Storage configures the SQLite state database.

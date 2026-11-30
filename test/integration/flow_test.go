@@ -392,3 +392,27 @@ func TestNotificationSound(t *testing.T) {
 		t.Fatal("silent destination")
 	}
 }
+
+func TestSyncDeliveryLetsAlertmanagerRetry(t *testing.T) {
+	e := newEnv(t, func(c *config.Config) {
+		c.Notifications.SyncDelivery = true
+		c.Server.WriteTimeout = config.Duration(40 * time.Second)
+	})
+	body := fixture(t, "firing.json")
+	// Permanent Telegram error: the webhook reports failure so Alertmanager retries.
+	e.tg.Fail("sendMessage", testutil.TGResponse{Code: 400, Description: "Bad Request: chat not found"})
+	if code := e.post("/webhook/prod", body, hookToken); code != http.StatusBadGateway {
+		t.Fatalf("failed delivery: got %d", code)
+	}
+	// The retry is not deduplicated away and is delivered.
+	if code := e.post("/webhook/prod", body, hookToken); code != http.StatusOK {
+		t.Fatalf("retry: got %d", code)
+	}
+	// A later duplicate is acknowledged without sending again.
+	if code := e.post("/webhook/prod", body, hookToken); code != http.StatusOK {
+		t.Fatalf("duplicate: got %d", code)
+	}
+	if n := len(e.tg.Calls("sendMessage")); n != 2 {
+		t.Fatalf("sendMessage calls = %d, want 2 (one failed, one delivered)", n)
+	}
+}

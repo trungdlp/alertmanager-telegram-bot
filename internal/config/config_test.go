@@ -285,6 +285,18 @@ func TestTopicIDEnv(t *testing.T) {
 	}
 }
 
+func TestSyncDeliveryTimeouts(t *testing.T) {
+	base := "telegram: {token: \"1:a\"}\nalertmanagers: [{name: a, url: \"http://a\", default_destinations: [d]}]\ndestinations: [{name: d, chat_id: 1}]\nrbac: {users: {\"1\": admin}}\n"
+	cfg, err := load(writeFile(t, "c.yaml", base+"notifications: {sync_delivery: true}\n"), env(nil))
+	if err != nil || cfg.Server.WriteTimeout.D() != 35*time.Second {
+		t.Fatalf("derived write timeout: %v %v", cfg, err)
+	}
+	_, err = load(writeFile(t, "c.yaml", base+"notifications: {sync_delivery: true}\nserver: {write_timeout: 10s}\n"), env(nil))
+	if err == nil || !strings.Contains(err.Error(), "write_timeout") {
+		t.Fatalf("expected write_timeout error, got %v", err)
+	}
+}
+
 func TestConfirmAboveZeroDisables(t *testing.T) {
 	cfg, err := load(writeFile(t, "c.yaml", `
 telegram: {token: "1:a"}

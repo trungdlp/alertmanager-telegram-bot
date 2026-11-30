@@ -55,7 +55,7 @@ alertmanager-telegram-bot is a single Go binary with an embedded SQLite database
 3. Read at most `server.max_body_bytes`. Too large: `413`. Bad JSON: `400`.
 4. Normalize payloads from simpler producers (scripts posting Alertmanager-like JSON): a missing notification status becomes `firing`, alerts inherit a missing status and any `commonLabels` they lack, a missing fingerprint is derived from the alert's labels and annotations, and a missing `groupKey` from `groupLabels` (or `commonLabels`). Alertmanager payloads are unchanged.
 5. Validate: notification status `firing`/`resolved`, at least one alert, valid alert statuses. Otherwise `400`.
-6. Enqueue without blocking. Queue shard full or shutting down: `503` with `Retry-After: 10` (Alertmanager retries `5xx`). Otherwise `202 Accepted`.
+6. Enqueue without blocking. Queue shard full or shutting down: `503` with `Retry-After: 10` (Alertmanager retries `5xx`). Otherwise `202 Accepted`, or with `notifications.sync_delivery` wait for the result: `200` delivered, `502` failed (Alertmanager retries), `504` still running after `sync_timeout`.
 
 ### 2. Delivery (`internal/notify`)
 
@@ -160,7 +160,7 @@ Silences themselves live in Alertmanager. Losing the database only loses the lin
 
 ## Trade-offs
 
-- **In-memory queue.** A webhook is acknowledged with `202` once queued. Items still queued when the process crashes are lost; Alertmanager will not resend them until the next `group_interval` or `repeat_interval`. A lost resolved notification leaves the firing message with its buttons. On SIGTERM the bot stops accepting webhooks and drains the queue for up to 25 seconds.
+- **In-memory queue.** A webhook is acknowledged with `202` once queued. Items still queued when the process crashes are lost; Alertmanager will not resend them until the next `group_interval` or `repeat_interval`. A lost resolved notification leaves the firing message with its buttons. On SIGTERM the bot stops accepting webhooks and drains the queue for up to 25 seconds. Set `notifications.sync_delivery: true` to trade webhook latency for delivery guarantees: the webhook only succeeds after Telegram accepted the message, so crashes and Telegram outages lead to Alertmanager retries instead of lost notifications.
 - **Single replica only.** State that must be shared is process local: the SQLite file, the queue, group locks, the matcher mutex and the rate limiters. Telegram also allows only one `getUpdates` consumer per bot (a second one gets `409 Conflict`) and one webhook URL. Running two replicas would duplicate messages, split button state between databases and race on silences. Run exactly one replica with a `Recreate` rollout and a persistent volume.
 - **Buttons act on the stored payload.** Silences are built from the alerts in the notification as delivered, not from Alertmanager's current state. Each new firing notification of a group creates a new message; resolved handling retires only the most recent one, and buttons on older messages of a group that has since resolved are refused only if that message itself was marked resolved.
 - **Known limitations.** `resolved_mode: edit` on a multi-part message edits only the last part. The in-memory rate limiter maps are never pruned, but they stay bounded: per-user limiters exist only for users with a role (everyone else shares one limiter), and per-chat limiters only for chats the bot sends to.
