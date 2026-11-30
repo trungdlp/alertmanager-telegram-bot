@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0]
+
 ### Added
 
 - `destinations[].skip_resolved_if_silenced` (default `true`): when the bot created a silence from the firing message, the group's resolution only marks that message `✅ Resolved` instead of sending a resolved message.
