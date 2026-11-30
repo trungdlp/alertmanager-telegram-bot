@@ -84,8 +84,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return nil
 	}
 
-	// Logs go to stdout: many log viewers mark every stderr line as an error.
-	log := newLogger(cfg.Logging, stdout)
+	log := newLogger(cfg.Logging, stderr)
 	slog.SetDefault(log)
 	audit := log.With("logger", "audit")
 	warnings(cfg, log)

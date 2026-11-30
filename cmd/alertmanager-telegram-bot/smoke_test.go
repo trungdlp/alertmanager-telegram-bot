@@ -63,7 +63,7 @@ logging: {format: text, level: debug}
 
 	logs := &lockedBuffer{}
 	done := make(chan error, 1)
-	go func() { done <- run([]string{"-config", cfg}, logs, io.Discard) }()
+	go func() { done <- run([]string{"-config", cfg}, io.Discard, logs) }()
 
 	base := "http://" + addr
 	deadline := time.Now().Add(10 * time.Second)
@@ -164,7 +164,7 @@ rbac: {users: {"1": admin}}
 storage: {path: "`+filepath.Join(dir, "state.db")+`"}
 `), 0o600)
 	logs := &lockedBuffer{}
-	_ = run([]string{"-config", cfg}, logs, io.Discard)
+	_ = run([]string{"-config", cfg}, io.Discard, logs)
 	out := logs.String()
 	if strings.Contains(out, "webhook endpoint has no authentication") || !strings.Contains(out, "webhook authentication disabled by config") {
 		t.Fatalf("unexpected logs:\n%s", out)
@@ -187,7 +187,7 @@ rbac: {users: {"1": admin}}
 storage: {path: "`+filepath.Join(dir, "state.db")+`"}
 `), 0o600)
 	logs := &lockedBuffer{}
-	_ = run([]string{"-config", cfg}, logs, io.Discard)
+	_ = run([]string{"-config", cfg}, io.Discard, logs)
 	if !strings.Contains(logs.String(), "webhook endpoint has no authentication") {
 		t.Fatalf("missing auth must warn:\n%s", logs.String())
 	}

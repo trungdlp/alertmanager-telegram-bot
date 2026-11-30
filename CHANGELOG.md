@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Groups silenced from the bot no longer get a resolved message by default. Set `skip_resolved_if_silenced: false` to keep the previous behavior.
+- Logs are written to stderr again, the conventional stream for diagnostics. Log viewers that treat stderr as errors should parse the JSON `level` field instead.
 
 ## [0.3.1]
 
