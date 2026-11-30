@@ -229,10 +229,13 @@ type Destination struct {
 	Template string `yaml:"template"`
 	Silent   bool   `yaml:"silent"`
 	// SilentResolved sends resolved notifications without sound (default true).
-	SilentResolved *bool    `yaml:"silent_resolved"`
-	ResolvedMode   string   `yaml:"resolved_mode"`
-	SendResolved   *bool    `yaml:"send_resolved"`
-	Actions        *Actions `yaml:"actions"`
+	SilentResolved *bool  `yaml:"silent_resolved"`
+	ResolvedMode   string `yaml:"resolved_mode"`
+	SendResolved   *bool  `yaml:"send_resolved"`
+	// SkipResolvedIfSilenced retires the firing message in place instead of
+	// sending a resolved notification when the bot created a silence from it (default true).
+	SkipResolvedIfSilenced *bool    `yaml:"skip_resolved_if_silenced"`
+	Actions                *Actions `yaml:"actions"`
 }
 
 // ResolvedSilent reports whether resolved notifications are sent without sound.

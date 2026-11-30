@@ -115,7 +115,7 @@ groups:
 
 ## Logs
 
-Logs are written to stdout, JSON by default (`logging.format: text` for human readable output). Only fatal startup errors (`error: ...` before exiting) and flag usage go to stderr. At startup the bot warns once per instance when its webhook has no authentication; an explicit `webhook_auth.disabled: true` is logged at info level instead.
+Logs are written to stderr, JSON by default (`logging.format: text` for human readable output), together with fatal startup errors (`error: ...` before exiting). `-version` and `-check-config` output go to stdout. At startup the bot warns once per instance when its webhook has no authentication; an explicit `webhook_auth.disabled: true` is logged at info level instead.
 
 | Level | Typical content |
 | --- | --- |

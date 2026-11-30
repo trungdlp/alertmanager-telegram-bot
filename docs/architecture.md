@@ -69,7 +69,7 @@ Jobs are sharded by `hash(instance, groupKey)` over `workers` queues, so all not
 
 **Firing notification:** render into 1 to 5 parts, send them in order (parts after the first are silent), put the inline keyboard on the last part, then store a `messages` row (full webhook payload, text of the last part, a fresh token) and a `msg` token valid for `callbacks.ttl`.
 
-**Resolved notification:** look up the most recent stored message of the same group and destination. If it is a firing message, `resolved_mode` applies; if there is none, `new` is used.
+**Resolved notification:** look up the most recent stored message of the same group and destination. If it is a firing message, `resolved_mode` applies; if there is none, `new` is used. With `skip_resolved_if_silenced: true` (default), a firing message that has at least one tracked silence (any state) is only retired in place (keyboard removed, `✅ Resolved` added) and no resolved message is sent, whatever the `resolved_mode`.
 
 | `resolved_mode` | Behavior |
 | --- | --- |

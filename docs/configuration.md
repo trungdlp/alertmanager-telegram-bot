@@ -37,7 +37,7 @@ Consequences worth knowing:
 
 - An environment variable wins over the file. Setting `AMTG_TELEGRAM_TOKEN` or `AMTG_WEBHOOK_TOKEN` also clears the matching `token_file` / `bearer_token_file`, so there is no "both set" conflict.
 - The container image uses `WORKDIR /`, so the default relative `storage.path` (`data/state.db`) resolves to `/data/state.db` on the image's `/data` volume. An explicit `storage.path` or `AMTG_STORAGE_PATH` overrides it.
-- For numbers and durations, `0` means "not set" and is replaced by the default. Exception: `silence_policy.confirm_above`, where an explicit `0` disables the check. Lists distinguish "omitted" (default applies) from an explicit empty list `[]` (feature disabled). Booleans that default to `true` (`confirm_group`, `send_resolved`, `metrics.enabled`) honor an explicit `false`.
+- For numbers and durations, `0` means "not set" and is replaced by the default. Exception: `silence_policy.confirm_above`, where an explicit `0` disables the check. Lists distinguish "omitted" (default applies) from an explicit empty list `[]` (feature disabled). Booleans that default to `true` (`confirm_group`, `send_resolved`, `skip_resolved_if_silenced`, `metrics.enabled`) honor an explicit `false`.
 - The configuration is read once at startup. There is no hot reload; restart the process after a change.
 
 ## Environment variables
@@ -243,6 +243,7 @@ Route fields:
 | `silent_resolved` | bool | `true` | Send resolved notifications without sound. `silent: true` makes them silent regardless. |
 | `resolved_mode` | string | `reply` | `reply`, `edit` or `new`. See [architecture.md](architecture.md#message-lifecycle). |
 | `send_resolved` | bool | `true` | When `false`, resolved notifications are not delivered to this destination. |
+| `skip_resolved_if_silenced` | bool | `true` | When `true` and the bot created a silence from the firing message (even one that has since ended), no resolved message is sent: the firing message is marked `✅ Resolved` and loses its keyboard. Only silences made from the group's most recent firing message count. Set `false` to always send resolved messages. |
 | `actions` | object | none | Per-destination `buttons` / `silence_durations`. Omitted fields inherit `actions`. |
 
 Every destination chat is automatically allowed to use commands and buttons.

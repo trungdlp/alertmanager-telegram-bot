@@ -16,7 +16,8 @@ import (
 )
 
 func TestSilenceUnsilenceResolveFlow(t *testing.T) {
-	e := newEnv(t, nil)
+	off := false
+	e := newEnv(t, func(c *config.Config) { c.Destinations[0].SkipResolvedIfSilenced = &off })
 	sent := e.deliver("firing.json", 1)[0]
 	if sent.Int("chat_id") != chatOps || !strings.Contains(sent.Params["text"], "HighCPU") || sent.Params["parse_mode"] != "HTML" {
 		t.Fatalf("unexpected message: %v", sent.Params)
@@ -93,6 +94,35 @@ func TestResolvedEditMode(t *testing.T) {
 	}
 	if n := len(e.tg.Calls("sendMessage")); n != 1 {
 		t.Fatalf("edit mode must not send a new message, sent %d", n)
+	}
+}
+
+func TestSkipResolvedIfSilenced(t *testing.T) {
+	e := newEnv(t, nil) // skip_resolved_if_silenced defaults to true
+	sent := e.deliver("firing.json", 1)[0]
+	if ans := e.press(userOp, chatOps, 101, button(t, sent, "🔕 1h")); ans.Params["show_alert"] == "true" {
+		t.Fatalf("silence failed: %v", ans.Params)
+	}
+	// The silence ends before the group resolves; it still counts.
+	e.press(userOp, chatOps, 101, button(t, lastEdit(e), "Unsilence"))
+	edits := len(e.tg.Calls("editMessageText"))
+	e.post("/webhook/prod", fixture(t, "resolved.json"), hookToken)
+	calls := e.tg.WaitFor("editMessageText", edits+1, 3*time.Second)
+	if len(calls) != edits+1 {
+		t.Fatalf("expected the firing message to be retired, edits %d", len(calls)-edits)
+	}
+	if edit := lastEdit(e); !strings.Contains(edit.Params["text"], "✅ Resolved") || hasButton(edit, "1h") {
+		t.Fatalf("firing message after resolve: %v", edit.Params)
+	}
+	if n := len(e.tg.Calls("sendMessage")); n != 1 {
+		t.Fatalf("no resolved message may be sent, sent %d", n-1)
+	}
+
+	// Without a silence the resolved notification is delivered as usual.
+	e2 := newEnv(t, nil)
+	e2.deliver("firing.json", 1)
+	if res := e2.deliver("resolved.json", 1)[0]; !strings.Contains(res.Params["text"], "RESOLVED") {
+		t.Fatalf("resolved message: %v", res.Params)
 	}
 }
 

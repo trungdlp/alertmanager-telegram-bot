@@ -338,6 +338,23 @@ func (d *Dispatcher) deliverResolved(ctx context.Context, instance string, dest 
 	if prev != nil && prev.Status != alertmanager.StatusFiring {
 		prev = nil
 	}
+	now := time.Now()
+	if prev != nil && (dest.SkipResolvedIfSilenced == nil || *dest.SkipResolvedIfSilenced) {
+		sils, err := d.Store.SilencesForMessage(ctx, prev.ID, false)
+		if err != nil {
+			return err
+		}
+		if len(sils) > 0 {
+			// The chat already decided to silence this group: mark it resolved without a new message.
+			prev.Status = alertmanager.StatusResolved
+			prev.ResolvedAt = now
+			prev.HasKeyboard = false
+			if err := d.Refresh(ctx, prev); err != nil {
+				d.Log.Warn("could not update firing message after resolve", "err", err, "message_ref", prev.ID)
+			}
+			return d.Store.UpdateMessage(context.WithoutCancel(ctx), prev)
+		}
+	}
 	parts, err := d.renderParts(instance, dest, wm)
 	if err != nil {
 		return err
@@ -346,7 +363,6 @@ func (d *Dispatcher) deliverResolved(ctx context.Context, instance string, dest 
 	if err != nil {
 		return err
 	}
-	now := time.Now()
 	mode := dest.ResolvedMode
 	if prev == nil {
 		mode = config.ResolvedNew
