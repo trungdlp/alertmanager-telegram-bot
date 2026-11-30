@@ -62,6 +62,41 @@ func (p *Presenter) DataFor(instance, destination string, wm *alertmanager.Webho
 	}
 }
 
+// AckKeys returns the ack keys (fingerprint + startsAt) of alerts.
+func AckKeys(alerts []alertmanager.Alert) []store.AckKey {
+	keys := make([]store.AckKey, 0, len(alerts))
+	for _, a := range alerts {
+		keys = append(keys, store.NewAckKey(a.Fingerprint, a.StartsAt))
+	}
+	return keys
+}
+
+// CarriedAck returns the acknowledgement covering every given alert, if all of
+// them were acknowledged in an earlier notification of the same firing episode.
+// The most recent acknowledgement is reported.
+func (p *Presenter) CarriedAck(ctx context.Context, instance string, alerts []alertmanager.Alert) (store.Ack, bool) {
+	if len(alerts) == 0 {
+		return store.Ack{}, false
+	}
+	keys := AckKeys(alerts)
+	acks, err := p.Store.Acks(ctx, instance, keys)
+	if err != nil {
+		p.Log.Warn("load acknowledgements", "err", err)
+		return store.Ack{}, false
+	}
+	var latest store.Ack
+	for _, k := range keys {
+		a, ok := acks[k]
+		if !ok {
+			return store.Ack{}, false
+		}
+		if a.At.After(latest.At) {
+			latest = a
+		}
+	}
+	return latest, true
+}
+
 // State loads the dynamic status of a message.
 func (p *Presenter) State(ctx context.Context, m *store.Message) (render.State, bool, error) {
 	st := render.State{AckBy: m.AckBy, AckAt: m.AckAt, Resolved: !m.ResolvedAt.IsZero()}

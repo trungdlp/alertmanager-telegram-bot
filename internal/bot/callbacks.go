@@ -197,6 +197,10 @@ func (h *Handler) messageAction(ctx context.Context, cbMsg *models.Message, tok 
 		if err := h.store.UpdateMessage(ctx, m); err != nil {
 			return fail("Internal error, please retry.")
 		}
+		// Remember the ack per alert episode so repeat notifications and /alerts show it.
+		if err := h.store.SaveAcks(ctx, inst, notify.AckKeys(wm.Firing()), m.AckBy, m.AckAt); err != nil {
+			h.log.Warn("store acknowledgements", "err", err)
+		}
 		h.svc.AuditLog(ctx, "ack", inst, a, "ok", "message_ref", m.ID)
 		if err := h.disp.Refresh(ctx, m); err != nil {
 			h.log.Warn("refresh after ack", "err", err)

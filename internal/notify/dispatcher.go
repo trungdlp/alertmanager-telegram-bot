@@ -294,6 +294,13 @@ func (d *Dispatcher) deliverFiring(ctx context.Context, instance string, dest *c
 		Instance: instance, Destination: dest.Name, ChatID: dest.ChatID, TopicID: dest.TopicID, GroupKey: wm.GroupKey,
 		Status: wm.Status, Payload: string(payload), BaseText: parts[len(parts)-1], Token: NewToken(), HasKeyboard: true,
 	}
+	// Repeat notifications keep an acknowledgement given earlier in the same episode.
+	if ack, ok := d.CarriedAck(ctx, instance, wm.Firing()); ok {
+		m.AckBy, m.AckAt = ack.By, ack.At
+		send := append([]string(nil), parts...)
+		send[len(send)-1] = render.Compose(m.BaseText, d.Renderer.StatusBlock(render.State{AckBy: ack.By, AckAt: ack.At}))
+		parts = send
+	}
 	kb := d.Keyboard(m, wm, false)
 	var markup models.ReplyMarkup
 	if kb != nil {

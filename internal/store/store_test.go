@@ -192,3 +192,26 @@ func TestPendingAndCleanup(t *testing.T) {
 		t.Fatal("old message must be removed")
 	}
 }
+
+func TestAcks(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	t0 := time.Date(2026, 11, 30, 10, 0, 0, 0, time.UTC)
+	k1, k2 := NewAckKey("fp1", t0), NewAckKey("fp2", t0)
+	if err := s.SaveAcks(ctx, "a", []AckKey{k1}, "@first", t0.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	// A second ack of the same episode keeps the first one.
+	_ = s.SaveAcks(ctx, "a", []AckKey{k1, k2}, "@second", t0.Add(2*time.Minute))
+	got, err := s.Acks(ctx, "a", []AckKey{k1, k2, NewAckKey("fp1", t0.Add(time.Hour))})
+	if err != nil || len(got) != 2 || got[k1].By != "@first" || got[k2].By != "@second" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	// The same instant in another location is the same key.
+	if _, ok := got[NewAckKey("fp1", t0.In(time.FixedZone("x", 7*3600)))]; !ok {
+		t.Fatal("key must not depend on location")
+	}
+	if other, _ := s.Acks(ctx, "b", []AckKey{k1}); len(other) != 0 {
+		t.Fatal("acks are per instance")
+	}
+}

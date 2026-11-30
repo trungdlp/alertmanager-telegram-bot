@@ -24,7 +24,7 @@ A lightweight Telegram bot for Prometheus Alertmanager. It delivers notification
 
 - Every silence button and `/silence` creates a **real Alertmanager silence** via `POST /api/v2/silences`. It shows up in the Alertmanager UI, `amtool` and every other notification channel.
 - The bot **never mutes locally**. If Alertmanager is unreachable, the action fails with the Alertmanager error and nothing is silenced.
-- **Ack does not suppress anything.** It only records "Acknowledged by ..." on the message. Alertmanager keeps notifying until you silence or the alert resolves.
+- **Ack does not suppress anything.** It only records "Acknowledged by ..." on the message, on later repeat notifications of the same firing episode and in `/alerts`. Alertmanager keeps notifying until you silence or the alert resolves.
 - Matchers come from the alert: one alert is silenced by all its labels; a multi-alert notification is silenced by the labels the alerts share (configurable with `silence_policy.matcher_mode: labels`).
 - **Unsilence** expires only the silences created for that message, or ones with exactly the same matchers, never broader ones.
 - Each silence records `createdBy: "@alice (telegram:111111111)"` and a comment such as `Silenced from Telegram by @alice for 4h`.
@@ -113,7 +113,7 @@ Run **exactly one replica** with a persistent volume. See [docs/deployment.md](d
 
 | Command | Role | Description |
 | --- | --- | --- |
-| `/alerts [--instance name] [matchers]` | viewer | Active, silenced and inhibited alerts, newest first, 8 per page. |
+| `/alerts [--instance name] [matchers]` | viewer | Active, silenced and inhibited alerts, newest first, 8 per page, with who acknowledged them. |
 | `/silences [--instance name]` | viewer | Active and pending silences, 8 per page. |
 | `/silence <duration> <matchers> [-- reason]` | operator | Create a silence, always with a confirmation step. Example: `/silence 2h alertname="HighCPU" instance="db1" -- maintenance` |
 | `/unsilence [--instance name] <silence id>` | admin | Expire any silence, after confirmation. |
@@ -130,7 +130,7 @@ With several Alertmanagers, `/silence` and `/unsilence` need `--instance <name>`
 | --- | --- | --- | --- |
 | 🔕 15m / 1h / 4h / 1d | firing | operator | Silence for that duration (configurable with `actions.silence_durations`). |
 | 🔕 Custom… | firing | operator | Prompts for a duration; reply within 5 minutes. |
-| 👀 Ack | firing | operator | Marks the message as acknowledged. Does **not** suppress notifications. |
+| 👀 Ack | firing | operator | Marks the alerts as acknowledged. The ack carries over to repeat notifications of the same firing episode and shows in `/alerts`. Does **not** suppress notifications. |
 | 🔔 Unsilence | a silence created here is active | operator | Expires the silences created for this message (or with the same matchers). |
 | ℹ️ Details / Summary | always | viewer | Toggles all labels and annotations. |
 | 🔗 Alertmanager | always (uses `external_url`, default `url`) | none | Opens the Alertmanager UI filtered to these alerts. |

@@ -320,3 +320,56 @@ func (s *Store) DeletePending(ctx context.Context, chatID, userID int64) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM pending_inputs WHERE chat_id = ? AND user_id = ?`, chatID, userID)
 	return err
 }
+
+// Ack is an acknowledgement of one alert firing episode (fingerprint + startsAt).
+type Ack struct {
+	By string
+	At time.Time
+}
+
+// AckKey identifies an alert firing episode. Use NewAckKey to build it.
+type AckKey struct {
+	Fingerprint string
+	StartsMS    int64
+}
+
+// NewAckKey builds the key for an alert's fingerprint and startsAt.
+func NewAckKey(fingerprint string, startsAt time.Time) AckKey {
+	return AckKey{Fingerprint: fingerprint, StartsMS: ms(startsAt)}
+}
+
+// SaveAcks records an acknowledgement for each episode, keeping earlier acks.
+func (s *Store) SaveAcks(ctx context.Context, instance string, keys []AckKey, by string, at time.Time) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	for _, k := range keys {
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO acks (instance, fingerprint, starts_at, ack_by, ack_at)
+			VALUES (?,?,?,?,?)`, instance, k.Fingerprint, k.StartsMS, by, ms(at)); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// Acks returns the acknowledgements found for the given episodes.
+func (s *Store) Acks(ctx context.Context, instance string, keys []AckKey) (map[AckKey]Ack, error) {
+	out := map[AckKey]Ack{}
+	for _, k := range keys {
+		var a Ack
+		var at int64
+		err := s.db.QueryRowContext(ctx, `SELECT ack_by, ack_at FROM acks WHERE instance = ? AND fingerprint = ? AND starts_at = ?`,
+			instance, k.Fingerprint, k.StartsMS).Scan(&a.By, &at)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		a.At = fromMS(at)
+		out[k] = a
+	}
+	return out, nil
+}

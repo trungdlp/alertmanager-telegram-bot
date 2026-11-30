@@ -155,6 +155,7 @@ SQLite in WAL mode (`synchronous=NORMAL`, `busy_timeout=5000`, foreign keys on),
 | `dedup` | Dedup claims with expiry. |
 | `processed_callbacks` | Seen callback query IDs. |
 | `pending_inputs` | Open custom duration prompts per chat and user (5m). |
+| `acks` | Acknowledgements per instance, alert fingerprint and `startsAt` (one firing episode). A repeat notification whose firing alerts are all acknowledged is sent with the acknowledgement already shown; a new episode (new `startsAt`) starts unacknowledged. Removed after `storage.retention`. |
 
 Silences themselves live in Alertmanager. Losing the database only loses the link between messages and silences: old buttons report "expired" and old messages stop updating. No silence is created, changed or lost.
 
