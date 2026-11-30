@@ -51,6 +51,14 @@ curl -i -X POST http://localhost:8080/webhook \
 
 **5. Is Telegram reachable at all?** `/readyz` returns `telegram not ready` and the log shows `telegram getMe failed, retrying` (network). A rejected token or a failed `setWebhook` makes the process exit with status 1 (`error: telegram getMe failed (check the bot token): ...` or `error: telegram setWebhook failed: ...`); in Kubernetes the pod goes into `CrashLoopBackOff`.
 
+## "Bad Request: chat not found"
+
+The log shows `delivery failed` with `chat not found` and `amtg_notifications_failed_total` increases.
+
+- The bot is not a member of the chat. Add it to the group (and, for channels, as an administrator), then resend.
+- The chat ID is wrong. Supergroups, including every group with Topics enabled, have IDs that start with `-100`. An ID copied from a client or URL often lacks that prefix. Run `/whoami` in the group (it answers in any chat) and copy the Chat ID exactly.
+- In a forum, also check `topic_id` with `/whoami` inside the topic; a wrong topic gives `message thread not found`.
+
 ## Queue full (503)
 
 `503 notification queue is full` with `Retry-After: 10` means the shard for that group key is full. The queue (`queue_size`, default 1000) is split into `workers` shards, so one very busy group can fill its shard (250 by default) while others are empty.
