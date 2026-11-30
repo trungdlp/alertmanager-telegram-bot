@@ -239,11 +239,11 @@ func (d *Dispatcher) renderParts(instance string, dest *config.Destination, wm *
 }
 
 // sendParts sends rendered parts, putting the keyboard on the last one.
-func (d *Dispatcher) sendParts(ctx context.Context, dest *config.Destination, parts []string, kb models.ReplyMarkup, replyTo int) (first, last int, err error) {
+func (d *Dispatcher) sendParts(ctx context.Context, dest *config.Destination, parts []string, kb models.ReplyMarkup, replyTo int, silent bool) (first, last int, err error) {
 	for i, text := range parts {
 		p := &bot.SendMessageParams{
 			ChatID: dest.ChatID, MessageThreadID: dest.TopicID, Text: text, ParseMode: models.ParseModeHTML,
-			DisableNotification: dest.Silent || i > 0, LinkPreviewOptions: noPreview(),
+			DisableNotification: silent || i > 0, LinkPreviewOptions: noPreview(),
 		}
 		if i == 0 && replyTo != 0 {
 			p.ReplyParameters = &models.ReplyParameters{MessageID: replyTo, AllowSendingWithoutReply: true}
@@ -289,7 +289,7 @@ func (d *Dispatcher) deliverFiring(ctx context.Context, instance string, dest *c
 	if kb != nil {
 		markup = kb
 	}
-	first, last, err := d.sendParts(ctx, dest, parts, markup, 0)
+	first, last, err := d.sendParts(ctx, dest, parts, markup, 0, dest.Silent)
 	if err != nil {
 		return err
 	}
@@ -347,7 +347,7 @@ func (d *Dispatcher) deliverResolved(ctx context.Context, instance string, dest 
 		}
 		return d.Store.UpdateMessage(context.WithoutCancel(ctx), prev)
 	case config.ResolvedReply:
-		first, last, err := d.sendParts(ctx, dest, parts, nil, prev.MessageID)
+		first, last, err := d.sendParts(ctx, dest, parts, nil, prev.MessageID, dest.ResolvedSilent())
 		if err != nil {
 			return err
 		}
@@ -364,7 +364,7 @@ func (d *Dispatcher) deliverResolved(ctx context.Context, instance string, dest 
 			TopicID: dest.TopicID, FirstMessageID: first, MessageID: last, GroupKey: wm.GroupKey, Status: wm.Status,
 			Payload: string(payload), BaseText: parts[len(parts)-1], Token: NewToken(), ResolvedAt: now})
 	default:
-		first, last, err := d.sendParts(ctx, dest, parts, nil, 0)
+		first, last, err := d.sendParts(ctx, dest, parts, nil, 0, dest.ResolvedSilent())
 		if err != nil {
 			return err
 		}

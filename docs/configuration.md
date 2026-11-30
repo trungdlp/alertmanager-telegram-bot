@@ -239,6 +239,7 @@ Route fields:
 | `topic_id` | int | `0` | Forum topic (`message_thread_id`). `0` means none. Env: `AMTG_TOPIC_ID` (destination `default`). |
 | `template` | string | `default` | Template set name (`default`, `compact`, or your own). Must exist at startup. |
 | `silent` | bool | `false` | Send without notification sound. Continuation parts of a split message are always silent. |
+| `silent_resolved` | bool | `true` | Send resolved notifications without sound. `silent: true` makes them silent regardless. |
 | `resolved_mode` | string | `reply` | `reply`, `edit` or `new`. See [architecture.md](architecture.md#message-lifecycle). |
 | `send_resolved` | bool | `true` | When `false`, resolved notifications are not delivered to this destination. |
 | `actions` | object | none | Per-destination `buttons` / `silence_durations`. Omitted fields inherit `actions`. |

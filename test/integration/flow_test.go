@@ -372,3 +372,23 @@ func TestForumTopicDestination(t *testing.T) {
 		t.Fatalf("message_thread_id = %q", sent.Params["message_thread_id"])
 	}
 }
+
+func TestNotificationSound(t *testing.T) {
+	e := newEnv(t, nil)
+	firing := e.deliver("firing.json", 1)[0]
+	resolved := e.deliver("resolved.json", 1)[0]
+	if firing.Params["disable_notification"] == "true" || resolved.Params["disable_notification"] != "true" {
+		t.Fatalf("default: firing audible, resolved silent; got %q / %q",
+			firing.Params["disable_notification"], resolved.Params["disable_notification"])
+	}
+	f := false
+	e = newEnv(t, func(c *config.Config) { c.Destinations[0].SilentResolved = &f })
+	e.deliver("firing.json", 1)
+	if r := e.deliver("resolved.json", 1)[0]; r.Params["disable_notification"] == "true" {
+		t.Fatal("silent_resolved: false must be audible")
+	}
+	e = newEnv(t, func(c *config.Config) { c.Destinations[0].Silent = true })
+	if r := e.deliver("firing.json", 1)[0]; r.Params["disable_notification"] != "true" {
+		t.Fatal("silent destination")
+	}
+}

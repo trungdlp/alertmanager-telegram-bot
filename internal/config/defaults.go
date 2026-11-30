@@ -228,6 +228,10 @@ func applyDefaults(c *Config) {
 		if d.Template == "" {
 			d.Template = "default"
 		}
+		if d.SilentResolved == nil {
+			b := true
+			d.SilentResolved = &b
+		}
 		if d.SendResolved == nil {
 			b := true
 			d.SendResolved = &b

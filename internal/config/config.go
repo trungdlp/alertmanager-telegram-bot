@@ -220,14 +220,21 @@ const (
 
 // Destination is a Telegram chat (optionally a forum topic).
 type Destination struct {
-	Name         string   `yaml:"name"`
-	ChatID       int64    `yaml:"chat_id"`
-	TopicID      int      `yaml:"topic_id"`
-	Template     string   `yaml:"template"`
-	Silent       bool     `yaml:"silent"`
-	ResolvedMode string   `yaml:"resolved_mode"`
-	SendResolved *bool    `yaml:"send_resolved"`
-	Actions      *Actions `yaml:"actions"`
+	Name     string `yaml:"name"`
+	ChatID   int64  `yaml:"chat_id"`
+	TopicID  int    `yaml:"topic_id"`
+	Template string `yaml:"template"`
+	Silent   bool   `yaml:"silent"`
+	// SilentResolved sends resolved notifications without sound (default true).
+	SilentResolved *bool    `yaml:"silent_resolved"`
+	ResolvedMode   string   `yaml:"resolved_mode"`
+	SendResolved   *bool    `yaml:"send_resolved"`
+	Actions        *Actions `yaml:"actions"`
+}
+
+// ResolvedSilent reports whether resolved notifications are sent without sound.
+func (d *Destination) ResolvedSilent() bool {
+	return d.Silent || d.SilentResolved == nil || *d.SilentResolved
 }
 
 // Notifications configures the delivery pipeline.

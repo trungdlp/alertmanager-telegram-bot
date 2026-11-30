@@ -102,7 +102,8 @@ destinations:
     chat_id: -1001234567890                            # example; groups/channels are negative
     topic_id: 0                                        # forum topic (message_thread_id), 0 = none
     template: default                                  # template set: default, compact or your own
-    silent: false                                      # send without notification sound
+    silent: false                                      # send firing notifications without sound
+    silent_resolved: true                              # send resolved notifications without sound
     resolved_mode: reply                               # reply | edit | new
     send_resolved: true
   - name: oncall
