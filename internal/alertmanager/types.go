@@ -126,6 +126,26 @@ type GettableAlert struct {
 	GeneratorURL string      `json:"generatorURL"`
 	Fingerprint  string      `json:"fingerprint"`
 	Status       AlertStatus `json:"status"`
+	Receivers    []Receiver  `json:"receivers"`
+}
+
+// Receiver is an Alertmanager receiver reference.
+type Receiver struct {
+	Name string `json:"name"`
+}
+
+// OnlyReceivers reports whether the alert is routed exclusively to receivers in
+// the set. Alerts without receiver information are never matched.
+func (a GettableAlert) OnlyReceivers(set map[string]bool) bool {
+	if len(a.Receivers) == 0 {
+		return false
+	}
+	for _, r := range a.Receivers {
+		if !set[r.Name] {
+			return false
+		}
+	}
+	return true
 }
 
 // AlertStatus is the API alert status.

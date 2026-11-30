@@ -255,6 +255,9 @@ func applyDefaults(c *Config) {
 	if c.Callbacks.UserRatePerMin == 0 {
 		c.Callbacks.UserRatePerMin = 30
 	}
+	if c.Commands.HiddenReceivers == nil {
+		c.Commands.HiddenReceivers = []string{"null"}
+	}
 	if c.Reconcile.Interval == 0 {
 		c.Reconcile.Interval = Duration(time.Minute)
 	}

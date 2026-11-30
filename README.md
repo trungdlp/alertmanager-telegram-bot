@@ -113,7 +113,7 @@ Run **exactly one replica** with a persistent volume. See [docs/deployment.md](d
 
 | Command | Role | Description |
 | --- | --- | --- |
-| `/alerts [--instance name] [matchers]` | viewer | Active, silenced and inhibited alerts, newest first, 8 per page, with who acknowledged them. |
+| `/alerts [--instance name] [--all] [matchers]` | viewer | Active, silenced and inhibited alerts, newest first, 8 per page, with who acknowledged them. Alerts routed only to no-op receivers (`commands.hidden_receivers`, default `null`, e.g. `Watchdog`) are hidden unless `--all` is given. |
 | `/silences [--instance name]` | viewer | Active and pending silences, 8 per page. |
 | `/silence <duration> <matchers> [-- reason]` | operator | Create a silence, always with a confirmation step. Example: `/silence 2h alertname="HighCPU" instance="db1" -- maintenance` |
 | `/unsilence [--instance name] <silence id>` | admin | Expire any silence, after confirmation. |

@@ -28,6 +28,7 @@ type Config struct {
 	Notifications Notifications           `yaml:"notifications"`
 	Storage       Storage                 `yaml:"storage"`
 	Callbacks     Callbacks               `yaml:"callbacks"`
+	Commands      Commands                `yaml:"commands"`
 	Reconcile     Reconcile               `yaml:"reconcile"`
 	Logging       Logging                 `yaml:"logging"`
 	Metrics       Metrics                 `yaml:"metrics"`
@@ -260,6 +261,13 @@ type Storage struct {
 type Callbacks struct {
 	TTL            Duration `yaml:"ttl"`
 	UserRatePerMin int      `yaml:"user_rate_per_minute"`
+}
+
+// Commands configures bot commands.
+type Commands struct {
+	// HiddenReceivers lists no-op receivers. /alerts hides alerts routed only to
+	// them (for example Watchdog sent to "null"); /alerts --all shows everything.
+	HiddenReceivers []string `yaml:"hidden_receivers"`
 }
 
 // Reconcile configures the silence reconciler.
