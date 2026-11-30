@@ -64,6 +64,9 @@ dockers_v2:
 changelog:
   sort: asc
   use: github
+  # Short SHA and subject only: never publish commit author emails.
+  abbrev: 7
+  format: "{{ .SHA }} {{ .Message }}"
   filters:
     exclude:
       - "^docs:"
