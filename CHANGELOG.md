@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.1]
+
 ### Changed
 
 - Logs are written to stdout instead of stderr, so log viewers no longer show every line as an error.
