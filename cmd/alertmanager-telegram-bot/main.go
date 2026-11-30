@@ -84,7 +84,8 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return nil
 	}
 
-	log := newLogger(cfg.Logging, stderr)
+	// Logs go to stdout: many log viewers mark every stderr line as an error.
+	log := newLogger(cfg.Logging, stdout)
 	slog.SetDefault(log)
 	audit := log.With("logger", "audit")
 	warnings(cfg, log)
@@ -250,7 +251,11 @@ func warnings(cfg *config.Config, log *slog.Logger) {
 		if am.TLS.InsecureSkipVerify {
 			log.Warn("TLS certificate verification is disabled for this Alertmanager", "instance", am.Name)
 		}
-		if !cfg.EffectiveWebhookAuth(am.Name).Configured() {
+		wa := cfg.EffectiveWebhookAuth(am.Name)
+		switch {
+		case wa.Disabled:
+			log.Info("webhook authentication disabled by config", "instance", am.Name)
+		case !wa.Configured():
 			log.Warn("webhook endpoint has no authentication; anyone who can reach it can post notifications", "instance", am.Name)
 		}
 	}
