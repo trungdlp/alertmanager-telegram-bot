@@ -1,0 +1,23 @@
+# Used by goreleaser: copies the prebuilt binary into distroless.
+FROM --platform=$BUILDPLATFORM busybox:1.37 AS dirs
+RUN mkdir /data
+
+FROM gcr.io/distroless/static-debian12:nonroot
+
+ARG TARGETPLATFORM
+
+LABEL org.opencontainers.image.title="alertmanager-telegram-bot" \
+      org.opencontainers.image.source="https://github.com/trungdlp/alertmanager-telegram-bot" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+COPY $TARGETPLATFORM/alertmanager-telegram-bot /usr/local/bin/alertmanager-telegram-bot
+# Pre-create /data so new volumes inherit nonroot ownership.
+COPY --from=dirs --chown=65532:65532 /data /data
+
+# Default storage.path (data/state.db) is relative, so it resolves to /data/state.db.
+WORKDIR /
+USER 65532:65532
+EXPOSE 8080
+VOLUME /data
+
+ENTRYPOINT ["/usr/local/bin/alertmanager-telegram-bot"]

@@ -1,0 +1,38 @@
+alertmanager-telegram-bot is running as a single replica (Recreate strategy).
+
+{{- if and (not .Values.secrets.existingSecret) (not .Values.secrets.telegramToken) }}
+
+WARNING: secrets.telegramToken is empty and no secrets.existingSecret is set.
+The bot will fail to start until a token is provided.
+{{- end }}
+{{- if not (dig "rbac" "users" dict .Values.config) }}
+
+WARNING: config.rbac.users is empty. Add at least one admin, e.g. {"111111111": admin}.
+{{- end }}
+
+Point Alertmanager at the bot:
+
+  receivers:
+    - name: telegram
+      webhook_configs:
+        - url: http://{{ include "amtg.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}/webhook/<alertmanager-name>
+          send_resolved: true
+          http_config:
+            authorization:
+              type: Bearer
+              credentials_file: /etc/alertmanager/secrets/<secret>/webhook-token
+
+<alertmanager-name> is one of the names under config.alertmanagers:
+{{- range .Values.config.alertmanagers }}
+  - {{ .name }}
+{{- end }}
+
+Read the webhook token:
+
+  kubectl -n {{ .Release.Namespace }} get secret {{ include "amtg.secretName" . }} -o jsonpath='{.data.webhook-token}' | base64 -d
+
+Check status:
+
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "amtg.fullname" . }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "amtg.fullname" . }} 8080:{{ .Values.service.port }}
+  curl -s localhost:8080/readyz

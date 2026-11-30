@@ -1,0 +1,18 @@
+# Alertmanager receiver pointing at the bot.
+route:
+  receiver: telegram
+  group_by: [alertname, cluster, service]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: telegram
+    webhook_configs:
+      - url: http://alertmanager-telegram-bot:8080/webhook/production
+        send_resolved: true
+        max_alerts: 50               # keep messages readable; the bot shows the truncated count
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /etc/alertmanager/secrets/webhook-token

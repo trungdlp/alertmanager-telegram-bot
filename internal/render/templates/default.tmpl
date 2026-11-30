@@ -1,0 +1,55 @@
+{{/*
+  Default templates. Each template set NAME defines:
+    NAME.header   rendered once at the top          (data: .)
+    NAME.alert    rendered once per alert           (data: alert, see docs/templates.md)
+    NAME.footer   rendered once at the bottom       (data: .)
+    NAME.details  per alert, used by the Details button (data: alert)
+  Output is Telegram HTML. Values are escaped automatically (html/template).
+*/}}
+
+{{ define "default.header" -}}
+{{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} <b>{{ .Status | upper }}{{ if eq .Status "firing" }}:{{ len .Firing }}{{ end }}</b> {{ or .CommonLabels.alertname .GroupLabels.alertname "alerts" }}
+{{- if gt (len .Instances) 1 }} <i>[{{ .Instance }}]</i>{{ end }}
+{{- with .GroupLabelsExceptAlertname }}
+<code>{{ range $i, $p := . }}{{ if $i }}, {{ end }}{{ $p.Name }}={{ $p.Value }}{{ end }}</code>
+{{- end }}
+{{- end }}
+
+{{ define "default.alert" -}}
+{{ if eq .Status "firing" }}{{ severityEmoji (index .Labels "severity") }}{{ else }}✅{{ end }} <b>{{ index .Labels "alertname" }}</b>
+{{- with index .Labels "severity" }} · {{ . }}{{ end }}
+{{- with index .Annotations "summary" }}
+{{ . }}{{ end }}
+{{- with index .Annotations "description" }}
+<i>{{ truncate 600 . }}</i>{{ end }}
+{{- with labelsExcept .Labels "alertname" "severity" }}
+{{ range . }}• {{ .Name }}: <code>{{ truncate 120 .Value }}</code>
+{{ end }}{{ end -}}
+{{ if eq .Status "firing" }}⏱ Since {{ formatTime .StartsAt }} ({{ since .StartsAt }}){{ else }}⏱ Resolved {{ formatTime .EndsAt }} after {{ duration .StartsAt .EndsAt }}{{ end }}
+{{- with safeURL .GeneratorURL }} · <a href="{{ . }}">source</a>{{ end }}
+{{- end }}
+
+{{ define "default.footer" -}}
+{{ if .TruncatedAlerts }}<i>{{ .TruncatedAlerts }} more alerts were truncated by Alertmanager.</i>{{ end }}
+{{- end }}
+
+{{ define "default.details" -}}
+<b>{{ index .Labels "alertname" }}</b> <code>{{ .Fingerprint }}</code>
+<b>Labels</b>
+{{ range sortedPairs .Labels }}• {{ .Name }}: <code>{{ .Value }}</code>
+{{ end }}
+{{- with .Annotations }}<b>Annotations</b>
+{{ range sortedPairs . }}• {{ .Name }}: {{ truncate 1000 .Value }}
+{{ end }}{{ end -}}
+Started: {{ formatTime .StartsAt }}{{ if eq .Status "resolved" }} · Ended: {{ formatTime .EndsAt }}{{ end }}
+{{- end }}
+
+{{/* "compact": one line per alert. Select per destination with template: compact */}}
+{{ define "compact.header" -}}
+{{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} <b>{{ or .CommonLabels.alertname .GroupLabels.alertname "alerts" }}</b> {{ .Status }}{{ if eq .Status "firing" }} ({{ len .Firing }}){{ end }}
+{{- end }}
+{{ define "compact.alert" -}}
+{{ if eq .Status "resolved" }}✅{{ else }}{{ severityEmoji (index .Labels "severity") }}{{ end }} {{ with index .Annotations "summary" }}{{ truncate 200 . }}{{ else }}{{ index .Labels "alertname" }}{{ end }}
+{{- end }}
+{{ define "compact.footer" }}{{ end }}
+{{ define "compact.details" }}{{ template "default.details" . }}{{ end }}

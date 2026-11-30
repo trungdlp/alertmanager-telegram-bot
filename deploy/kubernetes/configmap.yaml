@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-telegram-bot
+  labels:
+    app.kubernetes.io/name: alertmanager-telegram-bot
+data:
+  # Full reference: examples/config.yaml. Edit chat IDs, user IDs and the Alertmanager URL.
+  config.yaml: |
+    telegram:
+      token_file: /secrets/telegram-token
+    server:
+      webhook_auth:
+        bearer_token_file: /secrets/webhook-token
+    alertmanagers:
+      - name: default
+        url: http://alertmanager:9093
+        default_destinations: [ops]
+    destinations:
+      - name: ops
+        chat_id: -1001234567890
+    rbac:
+      users:
+        "111111111": admin
+    storage:
+      path: /data/state.db

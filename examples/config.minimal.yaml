@@ -1,0 +1,16 @@
+# Smallest useful config file. Secrets come from files mounted by your platform.
+telegram:
+  token_file: /secrets/telegram-token
+server:
+  webhook_auth:
+    bearer_token_file: /secrets/webhook-token
+alertmanagers:
+  - name: default
+    url: http://alertmanager:9093
+    default_destinations: [ops]
+destinations:
+  - name: ops
+    chat_id: -1001234567890
+rbac:
+  users:
+    "111111111": admin

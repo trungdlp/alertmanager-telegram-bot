@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+Initial release, to be published as 0.1.0.
+
+### Added
+
+- Alertmanager webhook receiver (`POST /webhook` and `POST /webhook/<instance>`) with bearer or basic authentication, body size limit and payload validation.
+- Asynchronous delivery queue sharded by group key, with `202 Accepted` / `503 Retry-After` semantics and graceful drain on shutdown.
+- Routing per Alertmanager instance on `commonLabels`, with receiver filter, `continue` and default destinations.
+- Telegram destinations with forum topics, silent mode, per-destination buttons and `resolved_mode` `reply`, `edit` or `new`.
+- Duplicate suppression within `notifications.dedup_window`.
+- `html/template` rendering with built-in `default` and `compact` sets, custom template directory, helper functions, tag-aware truncation and splitting into up to 5 messages.
+- Inline buttons: silence durations, custom duration via reply, ack, unsilence, details, Alertmanager, Grafana and runbook links.
+- Real Alertmanager API v2 silences: matcher building from alert labels, `exact` and `labels` matcher modes, safety checks, confirmation rules, reuse or extension of equivalent silences, per-instance policy overrides.
+- Commands `/alerts`, `/silences`, `/silence`, `/unsilence`, `/status`, `/whoami`, `/help`, `/version`, with paging and instance selection.
+- RBAC with `viewer`, `operator` and `admin` roles, per-instance overrides and a chat allowlist.
+- Server-side callback tokens bound to chat and instance with TTL, single-use confirmations, replay protection and per-user rate limiting of buttons and commands.
+- Reconciliation of bot-created silences with Alertmanager, updating messages when silences end or change.
+- SQLite state with WAL, automatic schema migrations (downgrade refused) and retention cleanup.
+- Telegram polling and webhook modes, rate limiting, retries with backoff, `retry_after` handling and supergroup migration handling.
+- Configuration by YAML file and `AMTG_*` environment variables (including `AMTG_ALERTMANAGER_URL` and `AMTG_ALERTMANAGER_EXTERNAL_URL`), `*_file` secrets, redaction of secrets, `-check-config`.
+- Prometheus metrics (`amtg_*`, Alertmanager instance in the `alertmanager` label), periodic Alertmanager reachability probe (`amtg_alertmanager_up`), `/healthz`, `/readyz`, JSON or text logs with an audit log.
+- Exit with a non-zero status when Telegram rejects the token or `setWebhook` fails.
+- Container image, Docker Compose demo, Kubernetes manifests and Helm chart.
+
+[Unreleased]: https://github.com/trungdlp/alertmanager-telegram-bot/commits/main

@@ -1,0 +1,9 @@
+/alertmanager-telegram-bot
+/dist/
+/bin/
+*.db
+*.db-wal
+*.db-shm
+/coverage.out
+.env
+*.secret

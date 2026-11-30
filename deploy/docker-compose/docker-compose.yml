@@ -1,0 +1,62 @@
+# Local demo stack: Prometheus -> Alertmanager -> alertmanager-telegram-bot.
+# Copy .env.example to .env, fill it in, then run: docker compose up --build
+name: amtg-demo
+
+services:
+  bot:
+    build:
+      context: ../..
+      args:
+        VERSION: compose
+    image: alertmanager-telegram-bot:compose
+    restart: unless-stopped
+    environment:
+      AMTG_TELEGRAM_TOKEN: ${AMTG_TELEGRAM_TOKEN:?set AMTG_TELEGRAM_TOKEN in .env}
+      AMTG_CHAT_ID: ${AMTG_CHAT_ID:?set AMTG_CHAT_ID in .env}
+      AMTG_ADMIN_USER_IDS: ${AMTG_ADMIN_USER_IDS:?set AMTG_ADMIN_USER_IDS in .env}
+      AMTG_WEBHOOK_TOKEN: ${AMTG_WEBHOOK_TOKEN:?set AMTG_WEBHOOK_TOKEN in .env}
+      AMTG_ALERTMANAGER_URL: http://alertmanager:9093
+      AMTG_STORAGE_PATH: /data/state.db
+      AMTG_LOG_LEVEL: ${AMTG_LOG_LEVEL:-info}
+    ports:
+      - "8080:8080"
+    volumes:
+      - bot-data:/data
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.external-url=http://localhost:9093
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    # Alertmanager reads the bearer token from a file; compose writes it from .env.
+    secrets:
+      - webhook_token
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./rules.yml:/etc/prometheus/rules.yml:ro
+      - prometheus-data:/prometheus
+
+secrets:
+  webhook_token:
+    environment: AMTG_WEBHOOK_TOKEN
+
+volumes:
+  bot-data:
+  alertmanager-data:
+  prometheus-data:

@@ -1,0 +1,52 @@
+# Assumes Alertmanager and Prometheus pods carry the standard
+# app.kubernetes.io/name labels (true for prometheus-operator and the community charts).
+# Adjust the selectors if yours differ.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: alertmanager-telegram-bot
+  labels:
+    app.kubernetes.io/name: alertmanager-telegram-bot
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager-telegram-bot
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alertmanager
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: 8080
+          protocol: TCP
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Telegram Bot API (no stable IP list, so any destination on 443)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - port: 443
+          protocol: TCP
+    # Alertmanager API (silences, alert lookups)
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alertmanager
+      ports:
+        - port: 9093
+          protocol: TCP

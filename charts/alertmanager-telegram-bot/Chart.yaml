@@ -1,0 +1,19 @@
+apiVersion: v2
+name: alertmanager-telegram-bot
+description: Telegram notifications and silence management for Prometheus Alertmanager
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/trungdlp/alertmanager-telegram-bot
+sources:
+  - https://github.com/trungdlp/alertmanager-telegram-bot
+keywords:
+  - alertmanager
+  - prometheus
+  - telegram
+  - alerting
+maintainers:
+  - name: trungdlp
+    url: https://github.com/trungdlp
+annotations:
+  artifacthub.io/license: Apache-2.0

@@ -1,0 +1,13 @@
+{{/* Example custom template set "team". Select it with destinations[].template: team */}}
+{{ define "team.header" -}}
+{{ if eq .Status "firing" }}🚨{{ else }}✅{{ end }} <b>[{{ .Status | upper }}] {{ .CommonLabels.alertname }}</b> ({{ len .Alerts }})
+{{- end }}
+
+{{ define "team.alert" -}}
+{{ severityEmoji (index .Labels "severity") }} {{ with index .Annotations "summary" }}{{ . }}{{ else }}{{ index .Labels "alertname" }}{{ end }}
+{{- with index .Labels "instance" }}
+host: <code>{{ . }}</code>{{ end }}
+started {{ since .StartsAt }} ago
+{{- end }}
+
+{{ define "team.footer" }}{{ end }}

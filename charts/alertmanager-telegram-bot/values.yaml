@@ -1,0 +1,167 @@
+# Default values for alertmanager-telegram-bot.
+#
+# Replicas are intentionally not configurable. The chart always runs exactly one
+# pod with the Recreate strategy because:
+#   - Telegram delivers updates to a single long-polling consumer per bot token;
+#     a second pod would cause "409 Conflict" errors and lost button presses.
+#   - State lives in a SQLite file on a ReadWriteOnce volume, which only one pod
+#     can safely open.
+# Recreate stops the old pod before the new one starts, so they never overlap.
+
+image:
+  repository: ghcr.io/trungdlp/alertmanager-telegram-bot
+  # Defaults to the chart appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  # Generated from the fullname when empty.
+  name: ""
+  annotations: {}
+  # The bot does not talk to the Kubernetes API.
+  automountToken: false
+
+# Rendered verbatim into config.yaml. See examples/config.yaml for every option.
+# Helm deep-merges maps with your values but replaces lists as a whole.
+# Secrets are read from files under /secrets (see `secrets` below); keep the
+# *_file paths as they are unless you mount your own files.
+config:
+  telegram:
+    token_file: /secrets/telegram-token
+  server:
+    webhook_auth:
+      bearer_token_file: /secrets/webhook-token
+  alertmanagers:
+    - name: default
+      # In-cluster Alertmanager API URL.
+      url: http://alertmanager-operated:9093
+      default_destinations: [ops]
+  destinations:
+    - name: ops
+      chat_id: -1001234567890 # replace: target chat, groups and channels are negative
+  # At least one admin is required. Left empty so a placeholder ID is never
+  # merged into your own list (Helm merges maps). Example: {"111111111": admin}
+  rbac:
+    users: {}
+  storage:
+    path: /data/state.db
+
+# Mounted at /secrets. Keys: telegram-token, webhook-token.
+secrets:
+  # Name of an existing Secret with the keys above. When set, nothing below is used.
+  existingSecret: ""
+  # Bot token from @BotFather. Required unless existingSecret is set.
+  telegramToken: ""
+  # Bearer token Alertmanager must send. Generated (and kept across upgrades) when empty.
+  webhookToken: ""
+
+persistence:
+  # When disabled, state lives in an emptyDir and is lost when the pod is replaced.
+  enabled: true
+  # Use an existing PVC instead of creating one.
+  existingClaim: ""
+  # Empty uses the cluster default; "-" sets storageClassName: "" (no dynamic provisioning).
+  storageClass: ""
+  size: 1Gi
+  annotations: {}
+
+service:
+  type: ClusterIP
+  port: 8080
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  periodSeconds: 20
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# Ready once SQLite is reachable and the Telegram getMe call succeeded.
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# Extra environment variables, e.g. AMTG_LOG_LEVEL.
+extraEnv: []
+# - name: AMTG_LOG_LEVEL
+#   value: debug
+
+# Extra volumes and mounts, e.g. custom templates referenced by config.templates.dir.
+extraVolumes: []
+extraVolumeMounts: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""
+
+# Requires the prometheus-operator CRDs (monitoring.coreos.com/v1).
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  scrapeTimeout: 10s
+  # Extra labels, e.g. release: kube-prometheus-stack, so Prometheus selects it.
+  labels: {}
+  relabelings: []
+  metricRelabelings: []
+
+networkPolicy:
+  enabled: false
+  # Peers allowed to reach port 8080 (webhook and metrics).
+  ingressFrom:
+    - namespaceSelector: {}
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: alertmanager
+    - namespaceSelector: {}
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: prometheus
+  # Alertmanager pods the bot may call for silences.
+  alertmanager:
+    selector:
+      - namespaceSelector: {}
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: alertmanager
+    port: 9093
+  # Telegram has no stable IP list, so 443 is open to this CIDR.
+  telegramCIDR: 0.0.0.0/0
+  # Additional egress rules appended as-is.
+  extraEgress: []

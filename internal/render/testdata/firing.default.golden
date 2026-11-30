@@ -1,0 +1,8 @@
+🔥 <b>FIRING:1</b> HighCPU
+
+🟡 <b>HighCPU</b> · warning
+CPU usage above 90%
+<i>CPU on db1 has been above 90% for 10 minutes.</i>
+• instance: <code>db1:9100</code>
+• job: <code>node</code>
+⏱ Since 2026-11-30 10:00:00 UTC (2h) · <a href="http://prometheus:9090/graph?g0.expr=cpu">source</a>

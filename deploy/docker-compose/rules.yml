@@ -1,0 +1,13 @@
+groups:
+  - name: demo
+    rules:
+      # Always fires so a fresh stack sends a Telegram message within a minute.
+      - alert: DemoAlwaysFiring
+        expr: vector(1)
+        for: 30s
+        labels:
+          severity: warning
+          service: demo
+        annotations:
+          summary: Demo alert from the docker compose stack
+          description: This alert always fires. Silence it from Telegram to try the buttons.

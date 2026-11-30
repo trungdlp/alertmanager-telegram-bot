@@ -1,0 +1,139 @@
+# Full configuration reference for alertmanager-telegram-bot.
+# Every value shown is the default unless marked "example".
+# Secrets can be given inline (token, password, bearer_token, secret_token) or,
+# preferably, via the *_file variant pointing at a mounted secret.
+# Durations accept s, m, h, d (days) and w (weeks), e.g. 90m, 2h30m, 7d.
+
+server:
+  listen_address: ":8080"
+  read_timeout: 10s
+  write_timeout: 10s
+  idle_timeout: 60s
+  max_body_bytes: 1MiB
+  # Protects POST /webhook and /webhook/<instance>. Strongly recommended.
+  webhook_auth:
+    bearer_token_file: /secrets/webhook-token          # example
+    # basic_auth:
+    #   username: alertmanager
+    #   password_file: /secrets/webhook-password
+
+telegram:
+  token_file: /secrets/telegram-token                  # example; or AMTG_TELEGRAM_TOKEN
+  api_url: https://api.telegram.org                    # point at a local Bot API server if you run one
+  mode: polling                                        # polling (no ingress needed) or webhook
+  webhook:
+    url: ""                                            # e.g. https://bot.example.com/telegram/webhook
+    secret_token_file: ""                              # required in webhook mode
+  timeout: 30s                                         # per Bot API request attempt
+  rate_limit:
+    global_per_second: 25
+    per_chat_per_second: 1                             # private chats
+    per_group_per_minute: 20                           # groups, supergroups and channels
+  retry:
+    max_attempts: 5
+    initial_backoff: 1s
+    max_backoff: 30s
+
+timezone: UTC                                          # IANA name used to display times
+templates:
+  dir: ""                                              # directory with *.tmpl overrides, see docs/templates.md
+  time_format: "2006-01-02 15:04:05 MST"               # Go time layout
+
+links:
+  # First non-empty annotation wins; must be an absolute http(s) URL.
+  grafana_annotations: [grafana_url, dashboard_url, dashboard]
+  runbook_annotations: [runbook_url, runbook]
+
+actions:
+  silence_durations: [15m, 1h, 4h, 1d]                 # one button each (max 8)
+  buttons: [silence, custom_silence, ack, unsilence, details, alertmanager, grafana, runbook]
+
+silence_policy:
+  matcher_mode: exact             # exact: all labels of the alert; labels: only the labels listed below
+  labels: []                      # e.g. [alertname, instance, job] when matcher_mode is labels
+  min_matchers: 2                 # fewer matchers than this requires confirmation
+  max_duration: 7d                # hard limit
+  confirm_severities: [critical]  # silencing these requires confirmation
+  confirm_group: true             # silencing a multi-alert notification requires confirmation
+  confirm_above: 1d               # longer silences require confirmation (0 disables)
+  # Go text/template. Fields: .Actor .ActorID .Duration .Reason .Instance .Alertname .Matchers
+  comment_template: "Silenced from Telegram by {{ .Actor }} for {{ .Duration }}{{ if .Reason }}: {{ .Reason }}{{ end }}"
+
+rbac:
+  # Telegram numeric user ID -> viewer | operator | admin. Use /whoami to find IDs.
+  #   viewer:   view alerts/silences/details
+  #   operator: viewer + ack + silence/unsilence from notifications + /silence
+  #   admin:    operator + /unsilence <id> (expire any silence)
+  users:
+    "111111111": admin                                 # example
+    "222222222": operator                              # example
+  # Extra chats where commands/buttons are accepted. Destination chats are always allowed,
+  # and private chats are allowed for users listed above.
+  chats: []
+
+alertmanagers:
+  - name: production                                   # [a-z0-9_-], used in /webhook/<name>
+    url: http://alertmanager:9093                      # API base URL (include any path prefix)
+    external_url: https://alertmanager.example.com     # used for links; defaults to url
+    timeout: 10s
+    auth: {}
+    #  basic_auth: {username: bot, password_file: /secrets/am-password}
+    #  bearer_token_file: /secrets/am-token
+    tls: {}
+    #  ca_file: /etc/ssl/am-ca.pem
+    #  cert_file: /etc/ssl/client.pem
+    #  key_file: /etc/ssl/client-key.pem
+    #  server_name: alertmanager.internal
+    #  insecure_skip_verify: false
+    # webhook_auth: {...}                              # optional override of server.webhook_auth
+    default_destinations: [ops]
+    routes:                                            # evaluated in order against commonLabels
+      - matchers: ['severity="critical"']
+        destinations: [oncall]
+        continue: true                                 # also evaluate the next routes
+      - receiver: team-db                              # optional: only this Alertmanager receiver
+        matchers: ['team=~"db|storage"']
+        destinations: [db-team]
+    # silence_policy: {max_duration: 1d}               # per-instance override (merged over global)
+    # rbac: {users: {"333333333": admin}}              # per-instance roles override global ones
+
+destinations:
+  - name: ops
+    chat_id: -1001234567890                            # example; groups/channels are negative
+    topic_id: 0                                        # forum topic (message_thread_id), 0 = none
+    template: default                                  # template set: default, compact or your own
+    silent: false                                      # send without notification sound
+    resolved_mode: reply                               # reply | edit | new
+    send_resolved: true
+  - name: oncall
+    chat_id: -1009876543210                            # example
+    resolved_mode: edit
+  - name: db-team
+    chat_id: -1005555555555                            # example
+    template: compact
+    actions:                                           # per-destination buttons
+      buttons: [silence, ack, alertmanager]
+
+notifications:
+  dedup_window: 5m                                     # suppress identical notifications within this window
+  queue_size: 1000
+  workers: 4
+
+storage:
+  path: /data/state.db                                 # example (default data/state.db); keep on a persistent volume
+  retention: 30d
+
+callbacks:
+  ttl: 7d                                              # buttons stop working after this
+  user_rate_per_minute: 30                             # per-user rate limit for buttons and commands
+
+reconcile:
+  interval: 1m                                         # how often bot-created silences are checked
+
+logging:
+  level: info                                          # debug | info | warn | error
+  format: json                                         # json | text
+
+metrics:
+  enabled: true
+  path: /metrics

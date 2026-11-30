@@ -1,0 +1,21 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"<b>X</b>\"}",
+  "status": "firing",
+  "receiver": "telegram",
+  "groupLabels": {"alertname": "<script>alert(1)</script>"},
+  "commonLabels": {"alertname": "<script>alert(1)</script>", "severity": "critical"},
+  "commonAnnotations": {"runbook_url": "javascript:alert(1)"},
+  "externalURL": "http://alertmanager:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {"alertname": "<script>alert(1)</script>", "severity": "critical", "evil": "</code><a href=\"http://phish\">click</a> & \"quotes\" 'single'"},
+      "annotations": {"summary": "<i>unclosed <b>tags & entities &amp;", "description": "x</i></b></pre>", "grafana_url": "javascript:alert(document.cookie)"},
+      "startsAt": "2026-11-30T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "javascript:alert(1)",
+      "fingerprint": "deadbeefdeadbeef"
+    }
+  ]
+}
