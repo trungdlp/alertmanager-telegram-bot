@@ -242,6 +242,10 @@ func applyDefaults(c *Config) {
 			b := true
 			d.SendResolved = &b
 		}
+		if d.SkipResolvedIfSilenced == nil {
+			b := true
+			d.SkipResolvedIfSilenced = &b
+		}
 	}
 	if c.Storage.Path == "" {
 		c.Storage.Path = "data/state.db"

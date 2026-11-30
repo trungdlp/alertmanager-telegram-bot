@@ -42,7 +42,8 @@ func TestEnvOnlyMinimal(t *testing.T) {
 	if !ok || am.URL != "http://am:9093" || am.ExternalURL != "http://am:9093" {
 		t.Fatalf("instance: %+v", am)
 	}
-	if d, ok := cfg.Destination("default"); !ok || d.ChatID != -100123 || d.ResolvedMode != ResolvedReply {
+	if d, ok := cfg.Destination("default"); !ok || d.ChatID != -100123 || d.ResolvedMode != ResolvedReply ||
+		d.SkipResolvedIfSilenced == nil || !*d.SkipResolvedIfSilenced {
 		t.Fatalf("destination: %+v", d)
 	}
 	if cfg.RBAC.Users["42"] != RoleAdmin || cfg.RBAC.Users["43"] != RoleAdmin {

@@ -107,6 +107,7 @@ destinations:
     silent_resolved: true                              # send resolved notifications without sound
     resolved_mode: reply                               # reply | edit | new
     send_resolved: true
+    skip_resolved_if_silenced: true                    # no resolved message if a silence was made from the firing message
   - name: oncall
     chat_id: -1009876543210                            # example
     resolved_mode: edit

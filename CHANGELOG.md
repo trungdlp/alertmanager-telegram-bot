@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `destinations[].skip_resolved_if_silenced` (default `true`): when the bot created a silence from the firing message, the group's resolution only marks that message `✅ Resolved` instead of sending a resolved message.
+
+### Changed
+
+- Groups silenced from the bot no longer get a resolved message by default. Set `skip_resolved_if_silenced: false` to keep the previous behavior.
+
 ## [0.3.1]
 
 ### Changed
