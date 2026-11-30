@@ -1,0 +1,36 @@
+🔥 <b>[FIRING] DiskFull</b>
+
+<b>Severity:</b> critical 🚨
+<b>Date/Time:</b> 2026-11-30 09:00:00 UTC
+<b>Alert:</b> Disk / on db1 is 95% full
+<b>Description:</b> 
+<b>Details:</b>
+ - Alertname: DiskFull
+ - Instance: db1:9100
+ - Job: node
+ - Mountpoint: /
+ - Severity: critical
+
+<b>Severity:</b> critical 🚨
+<b>Date/Time:</b> 2026-11-30 09:05:00 UTC
+<b>Alert:</b> Disk /var on db2 is 97% full
+<b>Description:</b> 
+<b>Details:</b>
+ - Alertname: DiskFull
+ - Instance: db2:9100
+ - Job: node
+ - Mountpoint: /var
+ - Severity: critical
+
+<b>Severity:</b> critical 🚨
+<b>Date/Time:</b> 2026-11-30 09:30:00 UTC
+<b>Alert:</b> Disk / on db3 is 91% full
+<b>Description:</b> 
+<b>Details:</b>
+ - Alertname: DiskFull
+ - Instance: db3:9100
+ - Job: node
+ - Mountpoint: /
+ - Severity: critical
+
+<i>2 more alerts were truncated by Alertmanager.</i>

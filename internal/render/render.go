@@ -23,6 +23,9 @@ var defaultTemplates embed.FS
 // MaxParts caps how many Telegram messages one notification may produce.
 const MaxParts = 5
 
+// pageMarkerReserve is the room kept for the "<i>(i/N)</i> " page marker.
+const pageMarkerReserve = 16
+
 // Data is the template context for header and footer.
 type Data struct {
 	Instance          string
@@ -220,14 +223,21 @@ func (r *Renderer) Message(set string, d Data) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("render footer: %w", err)
 	}
-	parts, omitted := Split(header, chunks, footer, MaxMessageLength, MaxParts)
+	// Leave room for the "(i/N) " page marker added below.
+	limit := MaxMessageLength - pageMarkerReserve
+	parts, omitted := Split(header, chunks, footer, limit, MaxParts)
 	if omitted > 0 && len(parts) > 0 {
 		note := fmt.Sprintf("\n\n<i>… %d more alerts not shown. Open Alertmanager for the full list.</i>", omitted)
 		last := parts[len(parts)-1]
-		parts[len(parts)-1] = TruncateHTML(last, MaxMessageLength-UTF16Len(note)) + note
+		parts[len(parts)-1] = TruncateHTML(last, limit-UTF16Len(note)) + note
 	}
 	if len(parts) == 0 {
 		parts = []string{"(empty notification)"}
+	}
+	if len(parts) > 1 {
+		for i := range parts {
+			parts[i] = fmt.Sprintf("<i>(%d/%d)</i> ", i+1, len(parts)) + parts[i]
+		}
 	}
 	return parts, nil
 }

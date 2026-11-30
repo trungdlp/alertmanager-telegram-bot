@@ -17,6 +17,7 @@ Built-in sets:
 
 - `default`: header with status, count, instance (when several are configured) and group labels; per alert severity, summary, description, labels and times.
 - `compact`: one line per alert.
+- `classic`: field per line (`Severity`, `Date/Time`, `Alert`, `Description`, `Runbook`, `Details` with every label), header `[FIRING] alertname on instance`. Pair it with `timezone` and `templates.time_format` (for example `"Mon 02 Jan 15:04:05 -07 2006"`) to match an existing relay format.
 
 Select a set per destination with `destinations[].template`. At startup the bot refuses to run if a destination names a set without `.header` and `.alert`.
 
@@ -98,7 +99,7 @@ Standard template functions (`len`, `index`, `eq`, `gt`, `printf`, `with`, `rang
 
 Telegram allows 4096 UTF-16 code units per message (emoji outside the Basic Multilingual Plane count as 2). The renderer (`internal/render/html.go`):
 
-1. Packs header, alert blocks and footer into messages of at most 4096 units, separated by blank lines, splitting only between blocks.
+1. Packs header, alert blocks and footer into messages of at most 4096 units (minus a small reserve for the page marker), separated by blank lines, splitting only between blocks. When a notification needs several messages, each starts with a page marker such as `(1/3)`.
 2. Truncates a single block that is longer than a message on its own, without cutting a tag or an entity, closing open tags and appending `…`.
 3. Produces at most **5** messages. Alerts that do not fit are counted and the last message ends with `… N more alerts not shown. Open Alertmanager for the full list.` A footer that does not fit is dropped.
 4. Puts the inline keyboard on the last message. Status lines (silences, acknowledgement, resolved) are appended to that message later, and its text is truncated so the total stays within one message.

@@ -1,0 +1,12 @@
+🔥 <b>[FIRING] HighCPU on db1:9100</b>
+
+<b>Severity:</b> warning ⚠️
+<b>Date/Time:</b> 2026-11-30 10:00:00 UTC
+<b>Alert:</b> CPU usage above 90%
+<b>Description:</b> CPU on db1 has been above 90% for 10 minutes.
+<b>Runbook:</b> https://runbooks.example.com/cpu
+<b>Details:</b>
+ - Alertname: HighCPU
+ - Instance: db1:9100
+ - Job: node
+ - Severity: warning

@@ -1,0 +1,31 @@
+{{/*
+  "classic": a field-per-line layout (Severity, Date/Time, Alert, Description,
+  Runbook, Details). Select it with destinations[].template: classic.
+  Pair it with templates.time_format and timezone to match an existing format,
+  e.g. time_format: "Mon 02 Jan 15:04:05 -07 2006".
+*/}}
+
+{{ define "classic.header" -}}
+{{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} <b>[{{ .Status | upper }}] {{ or .CommonLabels.alertname .GroupLabels.alertname "alerts" }}{{ with .CommonLabels.instance }} on {{ . }}{{ end }}</b>
+{{- end }}
+
+{{ define "classic.alert" -}}
+{{ $sev := index .Labels "severity" -}}
+<b>Severity:</b> {{ $sev }}{{ if eq $sev "warning" }} ⚠️{{ else if eq $sev "critical" }} 🚨{{ end }}
+{{- if eq .Status "firing" }}{{ if not .StartsAt.IsZero }}
+<b>Date/Time:</b> {{ formatTime .StartsAt }}{{ end }}{{ else }}{{ if not .EndsAt.IsZero }}
+<b>Date/Time:</b> {{ formatTime .EndsAt }}{{ end }}{{ end }}
+<b>Alert:</b> {{ truncate 2000 (index .Annotations "summary") }}
+<b>Description:</b> {{ truncate 2000 (index .Annotations "description") }}
+{{- with index .Annotations "runbook_url" }}
+<b>Runbook:</b> {{ . }}{{ end }}
+<b>Details:</b>
+{{- range sortedPairs .Labels }}
+ - {{ title .Name }}: {{ truncate 500 .Value }}{{ end }}
+{{- end }}
+
+{{ define "classic.footer" -}}
+{{ if .TruncatedAlerts }}<i>{{ .TruncatedAlerts }} more alerts were truncated by Alertmanager.</i>{{ end }}
+{{- end }}
+
+{{ define "classic.details" }}{{ template "default.details" . }}{{ end }}

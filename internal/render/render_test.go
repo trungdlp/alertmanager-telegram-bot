@@ -48,7 +48,7 @@ func newRenderer(t testing.TB) *Renderer {
 func TestGolden(t *testing.T) {
 	r := newRenderer(t)
 	for _, name := range []string{"firing", "resolved", "grouped", "malicious"} {
-		for _, set := range []string{"default", "compact"} {
+		for _, set := range []string{"default", "compact", "classic"} {
 			t.Run(name+"_"+set, func(t *testing.T) {
 				parts, err := r.Message(set, data(loadFixture(t, name+".json")))
 				if err != nil {
@@ -218,6 +218,11 @@ func TestHugeNotification(t *testing.T) {
 	}
 	if !strings.Contains(parts[len(parts)-1], "more alerts not shown") {
 		t.Fatal("missing omitted note")
+	}
+	for i, p := range parts {
+		if !strings.HasPrefix(p, fmt.Sprintf("<i>(%d/%d)</i> ", i+1, len(parts))) {
+			t.Fatalf("part %d lacks page marker: %.40q", i, p)
+		}
 	}
 }
 

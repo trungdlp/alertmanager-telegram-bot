@@ -1,0 +1,10 @@
+🔥 <b>[FIRING] &lt;script&gt;alert(1)&lt;/script&gt;</b>
+
+<b>Severity:</b> critical 🚨
+<b>Date/Time:</b> 2026-11-30 10:00:00 UTC
+<b>Alert:</b> &lt;i&gt;unclosed &lt;b&gt;tags &amp; entities &amp;amp;
+<b>Description:</b> x&lt;/i&gt;&lt;/b&gt;&lt;/pre&gt;
+<b>Details:</b>
+ - Alertname: &lt;script&gt;alert(1)&lt;/script&gt;
+ - Evil: &lt;/code&gt;&lt;a href=&#34;http://phish&#34;&gt;click&lt;/a&gt; &amp; &#34;quotes&#34; &#39;single&#39;
+ - Severity: critical
