@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0]
+
 ### Added
 
 - `/alerts` hides alerts routed only to no-op receivers (`commands.hidden_receivers`, default `["null"]`, for example `Watchdog`), shows how many were hidden, and accepts `--all` to list everything.
