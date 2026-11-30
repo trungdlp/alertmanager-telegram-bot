@@ -13,7 +13,11 @@ Initial release, to be published as 0.1.0.
 - Alertmanager webhook receiver (`POST /webhook` and `POST /webhook/<instance>`) with bearer or basic authentication, body size limit and payload validation.
 - Asynchronous delivery queue sharded by group key, with `202 Accepted` / `503 Retry-After` semantics and graceful drain on shutdown.
 - Routing per Alertmanager instance on `commonLabels`, with receiver filter, `continue` and default destinations.
-- Telegram destinations with forum topics, silent mode, per-destination buttons and `resolved_mode` `reply`, `edit` or `new`.
+- Telegram destinations with forum topics, silent mode, `silent_resolved` (default true), per-destination buttons and `resolved_mode` `reply`, `edit` or `new`.
+- Normalization of minimal Alertmanager-like payloads (missing `groupKey`, fingerprints or alert status) and `webhook_auth.disabled` per instance.
+- `notifications.sync_delivery`: webhook waits for delivery and returns `502` on failure so Alertmanager retries.
+- `telegram.ipv4_only` and the `AMTG_TOPIC_ID` and `AMTG_ALERTMANAGER_EXTERNAL_URL` env overrides.
+- Page markers `(i/N)` on split notifications and a built-in `classic` template set.
 - Duplicate suppression within `notifications.dedup_window`.
 - `html/template` rendering with built-in `default` and `compact` sets, custom template directory, helper functions, tag-aware truncation and splitting into up to 5 messages.
 - Inline buttons: silence durations, custom duration via reply, ack, unsilence, details, Alertmanager, Grafana and runbook links.
