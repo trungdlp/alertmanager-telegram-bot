@@ -25,6 +25,7 @@ telegram:
     url: ""                                            # e.g. https://bot.example.com/telegram/webhook
     secret_token_file: ""                              # required in webhook mode
   timeout: 30s                                         # per Bot API request attempt
+  ipv4_only: false                                     # dial api.telegram.org over IPv4 only (broken IPv6 egress)
   rate_limit:
     global_per_second: 25
     per_chat_per_second: 1                             # private chats

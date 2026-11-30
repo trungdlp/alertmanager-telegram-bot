@@ -111,7 +111,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	opts := []tgbot.Option{
 		tgbot.WithSkipGetMe(),
 		tgbot.WithServerURL(strings.TrimRight(cfg.Telegram.APIURL, "/")),
-		tgbot.WithHTTPClient(pollTimeout, &http.Client{Timeout: pollTimeout + 15*time.Second}),
+		tgbot.WithHTTPClient(pollTimeout, telegram.NewHTTPClient(pollTimeout+15*time.Second, cfg.Telegram.IPv4Only)),
 		tgbot.WithDefaultHandler(func(ctx context.Context, b *tgbot.Bot, u *models.Update) { handler.HandleUpdate(ctx, b, u) }),
 		tgbot.WithErrorsHandler(func(err error) { log.Warn("telegram client error", "err", err) }),
 		tgbot.WithAllowedUpdates(tgbot.AllowedUpdates{"message", "callback_query"}),

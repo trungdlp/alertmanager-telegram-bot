@@ -80,6 +80,8 @@ type Telegram struct {
 	RateLimit RateLimit       `yaml:"rate_limit"`
 	Retry     Retry           `yaml:"retry"`
 	Timeout   Duration        `yaml:"timeout"`
+	// IPv4Only makes Bot API connections use IPv4 only.
+	IPv4Only bool `yaml:"ipv4_only"`
 }
 
 // TelegramWebhook configures update delivery through a webhook.

@@ -131,6 +131,7 @@ If both bearer and basic auth are configured, either credential is accepted. If 
 | `webhook.secret_token` | secret | none | Sent by Telegram in `X-Telegram-Bot-Api-Secret-Token`. Required in webhook mode. |
 | `webhook.secret_token_file` | string | none | File variant. |
 | `timeout` | duration | `30s` | Timeout of each individual send/edit attempt. |
+| `ipv4_only` | bool | `false` | Connect to the Bot API over IPv4 only. Use it when the cluster has broken or slow IPv6 egress. |
 | `rate_limit.global_per_second` | number | `25` | Global pacing of outgoing send/edit requests. |
 | `rate_limit.per_chat_per_second` | number | `1` | Pacing per private chat (positive chat ID). |
 | `rate_limit.per_group_per_minute` | number | `20` | Pacing per group, supergroup or channel (negative chat ID), burst 3. |
