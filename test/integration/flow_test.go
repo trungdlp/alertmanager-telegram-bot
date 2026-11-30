@@ -364,3 +364,11 @@ func lastEditText(e *env) string {
 	}
 	return edits[len(edits)-1].Params["text"]
 }
+
+func TestForumTopicDestination(t *testing.T) {
+	e := newEnv(t, func(c *config.Config) { c.Destinations[0].TopicID = 42 })
+	sent := e.deliver("firing.json", 1)[0]
+	if sent.Int("message_thread_id") != 42 {
+		t.Fatalf("message_thread_id = %q", sent.Params["message_thread_id"])
+	}
+}

@@ -50,6 +50,7 @@ Consequences worth knowing:
 | `AMTG_ALERTMANAGER_URL` | No instance configured: creates instance `default` with this URL. One instance configured: replaces its `url`. More than one: configuration error. |
 | `AMTG_ALERTMANAGER_EXTERNAL_URL` | Sets `external_url` (used for links) of the single Alertmanager. Requires exactly one configured instance (from the file or `AMTG_ALERTMANAGER_URL`), otherwise a configuration error. |
 | `AMTG_CHAT_ID` | Integer. Sets `chat_id` of the destination named `default`, creating it if missing, and adds `default` to `default_destinations` of every instance that has none. |
+| `AMTG_TOPIC_ID` | Integer. Sets `topic_id` (forum topic, `message_thread_id`) of the destination named `default`. Requires `AMTG_CHAT_ID` or a `default` destination. |
 | `AMTG_ADMIN_USER_IDS` | Comma separated numeric Telegram user IDs. Each is added to `rbac.users` with role `admin` (overriding a role from the file). |
 | `AMTG_LISTEN_ADDRESS` | Sets `server.listen_address`. |
 | `AMTG_STORAGE_PATH` | Sets `storage.path`. |
@@ -234,7 +235,7 @@ Route fields:
 | --- | --- | --- | --- |
 | `name` | string | required | Unique name referenced by routes. |
 | `chat_id` | int | required | Telegram chat ID. Groups, supergroups and channels are negative. Env: `AMTG_CHAT_ID` (destination `default`). |
-| `topic_id` | int | `0` | Forum topic (`message_thread_id`). `0` means none. |
+| `topic_id` | int | `0` | Forum topic (`message_thread_id`). `0` means none. Env: `AMTG_TOPIC_ID` (destination `default`). |
 | `template` | string | `default` | Template set name (`default`, `compact`, or your own). Must exist at startup. |
 | `silent` | bool | `false` | Send without notification sound. Continuation parts of a split message are always silent. |
 | `resolved_mode` | string | `reply` | `reply`, `edit` or `new`. See [architecture.md](architecture.md#message-lifecycle). |

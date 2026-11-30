@@ -53,6 +53,7 @@ docker run -d --name alertmanager-telegram-bot --restart unless-stopped \
 | `AMTG_TELEGRAM_TOKEN` | Bot token from @BotFather. |
 | `AMTG_ALERTMANAGER_URL` | Alertmanager API base URL. Creates the instance `default`. |
 | `AMTG_CHAT_ID` | Chat that receives notifications (groups are negative). |
+| `AMTG_TOPIC_ID` | Optional forum topic ID in that chat (see `/whoami` inside the topic). |
 | `AMTG_ADMIN_USER_IDS` | Comma separated user IDs with the `admin` role. |
 | `AMTG_WEBHOOK_TOKEN` | Bearer token Alertmanager must send. Keep a copy for step 4. |
 | `AMTG_ALERTMANAGER_EXTERNAL_URL` | Optional. Public Alertmanager URL used for the link button (defaults to `AMTG_ALERTMANAGER_URL`). |

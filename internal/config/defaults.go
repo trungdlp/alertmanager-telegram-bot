@@ -75,6 +75,22 @@ func applyEnv(c *Config, getenv func(string) string) error {
 			}
 		}
 	}
+	if v := getenv("AMTG_TOPIC_ID"); v != "" {
+		topic, err := strconv.Atoi(strings.TrimSpace(v))
+		found := false
+		for i := range c.Destinations {
+			if c.Destinations[i].Name == "default" {
+				c.Destinations[i].TopicID = topic
+				found = true
+			}
+		}
+		switch {
+		case err != nil:
+			errs = append(errs, fmt.Errorf("AMTG_TOPIC_ID: %w", err))
+		case !found:
+			errs = append(errs, errors.New("AMTG_TOPIC_ID requires AMTG_CHAT_ID or a destination named default"))
+		}
+	}
 	if v := getenv("AMTG_ADMIN_USER_IDS"); v != "" {
 		if c.RBAC.Users == nil {
 			c.RBAC.Users = map[string]string{}

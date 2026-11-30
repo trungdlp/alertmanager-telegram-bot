@@ -264,6 +264,27 @@ func TestExternalURLEnv(t *testing.T) {
 	}
 }
 
+func TestTopicIDEnv(t *testing.T) {
+	base := map[string]string{"AMTG_TELEGRAM_TOKEN": "1:a", "AMTG_ALERTMANAGER_URL": "http://am:9093",
+		"AMTG_CHAT_ID": "-1001", "AMTG_ADMIN_USER_IDS": "1", "AMTG_TOPIC_ID": "42"}
+	cfg, err := load("", env(base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := cfg.Destination("default"); d.TopicID != 42 {
+		t.Fatalf("topic %d", d.TopicID)
+	}
+	base["AMTG_TOPIC_ID"] = "x"
+	if _, err := load("", env(base)); err == nil {
+		t.Fatal("expected invalid topic error")
+	}
+	delete(base, "AMTG_CHAT_ID")
+	base["AMTG_TOPIC_ID"] = "42"
+	if _, err := load("", env(base)); err == nil || !strings.Contains(err.Error(), "AMTG_TOPIC_ID requires") {
+		t.Fatalf("expected missing destination error, got %v", err)
+	}
+}
+
 func TestConfirmAboveZeroDisables(t *testing.T) {
 	cfg, err := load(writeFile(t, "c.yaml", `
 telegram: {token: "1:a"}
