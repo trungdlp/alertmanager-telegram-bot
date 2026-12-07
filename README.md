@@ -1,5 +1,7 @@
 # alertmanager-telegram-bot
 
+![An Alertmanager HighCPU notification in Telegram with a 15-minute silence button](docs/images/alertmanager-telegram.jpg)
+
 A lightweight Telegram bot for Prometheus Alertmanager. It delivers notifications to Telegram chats and lets your team create and expire **real Alertmanager silences** (API v2) from inline buttons and commands.
 
 - Single static Go binary, distroless image, embedded SQLite (no CGO, no external database)
